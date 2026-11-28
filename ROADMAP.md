@@ -240,6 +240,23 @@ Além disso, a falha do POST era engolida por um `catch` vazio. O aluno via o vi
 6. **Rascunhos de resposta em `sessionStorage`.** Fechar o navegador no meio de um módulo apaga o rascunho guardado no navegador. As respostas que já foram enviadas ao backend continuam salvas. Uma aba nova também começa sem sessão. Foi escolhido assim para o próximo aluno na mesma máquina não ver nada do anterior.
 7. **Aluno que levanta sem clicar em Sair.** O `sessionStorage` só é apagado ao sair ou ao fechar o navegador. Se o aluno deixa a aba aberta, o próximo que sentar usa a conta dele até o token vencer (`JWT_EXPIRES_H`, hoje 24 h). Opções a avaliar: saída automática por inatividade no front e um prazo de token menor. Não implementado.
 
+**Pendência para o professor André Luís: documentos jurídicos (28/11/2026).** Os dois PDFs que o rodapé oferecia para download, `assets/termos-de-uso.pdf` e `assets/politica-de-privacidade.pdf`, datados de maio de 2026, foram tirados do rodapé e **apagados de `assets/`** em 28/11/2026. Documento com afirmação falsa sobre dado de menor, acessível por endereço direto, não tinha utilidade. O histórico do Git preserva o texto que os alunos de maio receberam (os dois arquivos estão no commit `68969b8`, o último da `main` antes de serem apagados), então nada do registro se perde. No lugar entrou a página `pages/privacidade.html`, "Como seus dados são usados", escrita a partir do termo de consentimento do cadastro. Ela diz no topo que não substitui revisão jurídica, e o cadastro tem um link para ela logo abaixo da caixa de aceite, em aba nova.
+
+Afirmações falsas ou desatualizadas encontradas na política de privacidade:
+1. "Senhas são criptografadas com algoritmos modernos e nunca armazenadas em texto puro." Em maio de 2026, as senhas eram gravadas em texto plano. Hoje são guardadas com hash bcrypt, que é diferente de criptografia.
+2. "O CPF, quando informado, é tratado com hash irreversível." O sistema não coleta CPF em lugar nenhum.
+3. Coleta de "dados de uso da plataforma, como páginas visitadas e interações". Não existe código de rastreamento de páginas.
+4. "A plataforma utiliza o localStorage." Desde 26/11/2026 os dados ficam em `sessionStorage`.
+5. "Removidos permanentemente em até 30 dias." Não existe processo de exclusão com prazo.
+6. Não diz que as respostas, junto com o nome, vão para a API do Claude, da Anthropic.
+7. Não diz que os dados ficam fora do Brasil: Render em Oregon, Aiven e DigitalOcean em Nova York.
+8. Não diz que o público inclui menores de idade, nem que o consentimento dos responsáveis não é pedido.
+9. Os dois PDFs citam e-mails do domínio `programandoofuturo.com.br` (`privacidade@` e `contato@`), e não se sabe se o domínio e as caixas existem.
+
+O que falta decidir com o orientador: revisar a página `pages/privacidade.html` e o termo do cadastro (versão `2026-11-26`, ainda rascunho), que precisam dizer a mesma coisa; e avaliar o tratamento de dados de menores sem consentimento dos responsáveis (ver a pendência 1 do Bloco 3, acima).
+
+**Pendência com prazo: canal para pedido de exclusão de dados.** Hoje a página `pages/privacidade.html` manda o aluno pedir a exclusão à equipe do projeto na escola ou ao professor André Luís, pelo nome, sem e-mail. Decidido em 28/11/2026 não publicar e-mail pessoal de estudante: a página é lida por menores de idade, e endereço pessoal não é canal de projeto. O Mateus pede o e-mail institucional do professor André Luís em 30/11/2026, e ele entra na página. **Prazo: o canal precisa existir antes de qualquer uso novo do sistema na escola.** Não é pré-requisito da feira de 05/12/2026.
+
 ### Fase 1 — Confiabilidade (semanas 2 a 4, 07/09 a 27/09)
 
 Aqui começa o trabalho paralelo. Cada um na sua área.

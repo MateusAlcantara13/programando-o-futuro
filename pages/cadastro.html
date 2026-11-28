@@ -269,6 +269,10 @@
       font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .termo-lgpd-aceite input { margin-top: 0.2rem; width: 1.05rem; height: 1.05rem; flex-shrink: 0; cursor: pointer; }
     .termo-lgpd-motivo { margin-top: 0.6rem; font-size: 0.78rem; color: #fca5a5; }
+    .termo-lgpd-link { display: inline-block; margin-top: 0.7rem; font-size: 0.82rem; font-weight: 600;
+      color: #93c5fd; text-decoration: underline; text-underline-offset: 2px; }
+    .termo-lgpd-link:hover { color: #f0f6ff; }
+    .termo-lgpd-link-nota { font-weight: 400; opacity: 0.75; }
     .btn-submit:disabled { cursor: not-allowed; }
   </style>
 </head>
@@ -371,6 +375,8 @@
           <input type="checkbox" id="aceiteLgpd" disabled />
           <span id="termoLgpdConfirmacao">Li e aceito que meus dados sejam usados como descrito acima.</span>
         </label>
+        <!-- Nova aba para não perder o cadastro preenchido pela metade. -->
+        <a class="termo-lgpd-link font-manrope" href="privacidade.html" target="_blank" rel="noopener">Como seus dados são usados <span class="termo-lgpd-link-nota">(abre em nova aba)</span></a>
         <div class="termo-lgpd-motivo font-manrope" id="termoLgpdMotivo" aria-live="polite"></div>
       </div>
 
