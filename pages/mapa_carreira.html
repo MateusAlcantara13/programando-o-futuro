@@ -35,66 +35,69 @@
 
     main { max-width: 1100px; margin: 0 auto; padding: 100px 1.5rem 5rem; }
 
-    /* HERO */
-    .hero { margin-bottom: 2rem; }
-    .hero-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.62rem; font-weight: 700; color: #3b82f6; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.4rem; }
-    .hero-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900; color: #f0f6ff; letter-spacing: -0.03em; line-height: 1.1; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-    .compat-pill { font-size: 0.72rem; font-weight: 700; color: #60a5fa; background: rgba(37,99,235,0.15); border: 1px solid rgba(37,99,235,0.25); border-radius: 20px; padding: 0.25rem 0.75rem; white-space: nowrap; }
+    /* TOPO: a área vira rótulo pequeno; no lugar do título, a jornada. */
+    .hero { margin-bottom: 2.2rem; }
+    .hero-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.75rem; font-weight: 700; color: #3b82f6; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .jornada-titulo { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; color: #c3cde0; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.8rem; }
+    .jornada-titulo strong { color: #f0f6ff; font-weight: 900; }
+    .jornada-barra { max-width: 560px; height: 10px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.08); }
+    .jornada-fill { height: 100%; width: 0; background: #10b981; border-radius: 6px; transition: width 0.4s ease; }
 
-    /* LAYOUT DESKTOP: sidebar esquerda + conteudo */
-    .map-layout { display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; align-items: start; }
+    /* LAYOUT DESKTOP: lista à esquerda para navegar, painel à direita para ler */
+    .map-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
 
-    /* TIMELINE SIDEBAR */
-    .timeline-sidebar { position: sticky; top: 90px; }
-    .sidebar-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.58rem; font-weight: 700; color: rgba(255,255,255,0.25); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.75rem; }
-    .timeline { display: flex; flex-direction: column; }
-    .tl-step { display: flex; gap: 0.6rem; cursor: pointer; position: relative; }
-    .tl-step:not(:last-child) .tl-line { position: absolute; left: 11px; top: 28px; width: 2px; bottom: 0; background: rgba(255,255,255,0.06); }
-    .tl-step.done .tl-line { background: rgba(37,99,235,0.2); }
-    .tl-dot-wrap { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; position: relative; z-index: 1; padding-bottom: 0.5rem; }
-    .tl-dot { width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.1); background: rgba(17,24,39,0.9); display: flex; align-items: center; justify-content: center; transition: all 0.25s; flex-shrink: 0; }
-    .tl-step.done .tl-dot { border-color: rgba(37,99,235,0.4); background: rgba(37,99,235,0.1); }
-    .tl-step.active .tl-dot { border-color: #2563eb; background: rgba(37,99,235,0.2); box-shadow: 0 0 10px rgba(37,99,235,0.3); }
-    .tl-step.locked .tl-dot { opacity: 0.3; }
-    .tl-info { flex: 1; padding: 0.1rem 0 0.75rem; }
-    .tl-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.75rem; font-weight: 700; color: rgba(255,255,255,0.55); line-height: 1.3; margin-bottom: 0.15rem; transition: color 0.2s; }
-    .tl-step.active .tl-title { color: #f0f6ff; }
-    .tl-step.locked .tl-title { color: rgba(255,255,255,0.25); }
-    .tl-step:hover:not(.locked) .tl-title { color: #f0f6ff; }
-    .tl-prazo { font-family: 'Manrope', sans-serif; font-size: 0.62rem; color: rgba(255,255,255,0.28); }
-    .tl-step.active .tl-prazo { color: #3b82f6; }
-    .tl-badge { display: inline-block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.52rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.1rem 0.4rem; border-radius: 4px; margin-top: 0.2rem; }
-    .tl-badge.done { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.2); }
-    .tl-badge.active { background: rgba(37,99,235,0.15); color: #60a5fa; border: 1px solid rgba(37,99,235,0.2); }
-    .tl-badge.locked { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.06); }
-    .tl-badge.pendente { background: rgba(37,99,235,0.15); color: #60a5fa; border: 1px solid rgba(37,99,235,0.2); }
-    .tl-badge.vencido { background: rgba(220,38,38,0.12); color: #f87171; border: 1px solid rgba(220,38,38,0.35); }
-    .tl-step.vencido .tl-dot { border-color: rgba(248,113,113,0.6); }
-    .tl-step.vencido .tl-prazo { color: #f87171; }
+    /* LISTA DE ETAPAS: só título e estado. Rola dentro da coluna, para todas
+       as etapas caberem sem sumir para baixo da dobra. */
+    .timeline-sidebar { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 0.3rem; }
+    .sidebar-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.45); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem; }
+    .timeline { list-style: none; display: flex; flex-direction: column; }
+    .tl-item { position: relative; }
+    /* Linha que liga o marcador desta etapa ao da seguinte. */
+    .tl-item:not(:last-child)::before { content: ''; position: absolute; left: calc(0.5rem + 8px); top: 1.7rem; bottom: -0.45rem; width: 2px; background: rgba(255,255,255,0.08); }
+    .tl-item.concluido:not(:last-child)::before { background: rgba(16,185,129,0.45); }
+    .tl-step { display: flex; align-items: flex-start; gap: 0.7rem; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 0.45rem 0.5rem; cursor: pointer; color: inherit; font: inherit; transition: background 0.15s; }
+    .tl-step:hover { background: rgba(255,255,255,0.04); }
+    .tl-step.active { background: rgba(37,99,235,0.14); }
+    .tl-step:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+    .tl-marca { position: relative; z-index: 1; flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); background: #0b1220; display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.65rem; font-weight: 900; color: #f87171; }
+    .tl-item.concluido .tl-marca { background: #10b981; border-color: #10b981; }
+    .tl-item.vencido .tl-marca { border-color: #f87171; }
+    .tl-step.active .tl-marca { box-shadow: 0 0 0 3px rgba(59,130,246,0.35); }
+    .tl-titulo { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.85rem; font-weight: 600; line-height: 1.35; color: rgba(255,255,255,0.75); }
+    .tl-item.concluido .tl-titulo { color: rgba(255,255,255,0.5); }
+    .tl-step.active .tl-titulo { color: #f0f6ff; font-weight: 700; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
     /* CONTEUDO DIREITA */
-    .content-right { display: flex; flex-direction: column; gap: 1rem; }
+    .content-right { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
 
-    /* CARD PRINCIPAL */
-    .main-card { background: rgba(17,24,39,0.9); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 1.5rem; }
-    .main-card-empty { text-align: center; padding: 3rem 1rem; font-family: 'Manrope', sans-serif; font-size: 0.82rem; color: rgba(255,255,255,0.2); }
-    .main-card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.15rem; font-weight: 900; color: #f0f6ff; margin-bottom: 0.2rem; }
-    .main-card-sub { font-family: 'Manrope', sans-serif; font-size: 0.75rem; color: #3b82f6; margin-bottom: 1.2rem; }
+    /* PAINEL DA ETAPA: cabeçalho com a etapa à esquerda e a ação à direita,
+       depois o texto e o que fazer ocupando a largura. */
+    .main-card { background: rgba(17,24,39,0.9); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 2rem 2.2rem; }
+    .main-card-empty { text-align: center; padding: 3rem 1rem; font-family: 'Manrope', sans-serif; font-size: 0.9rem; color: rgba(255,255,255,0.45); }
+    .detalhe-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem 2rem; flex-wrap: wrap; }
+    .detalhe-cabeca { flex: 1 1 320px; min-width: 0; }
+    .detalhe-num { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.72rem; font-weight: 700; color: #3b82f6; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
+    .main-card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.3rem, 2.4vw, 1.7rem); font-weight: 800; color: #f0f6ff; letter-spacing: -0.01em; line-height: 1.2; margin-bottom: 0.4rem; }
+    .main-card-sub { font-family: 'Manrope', sans-serif; font-size: 0.95rem; color: #93c5fd; }
+    .main-card-sub.vencido { color: #f87171; }
+    .detalhe-texto { margin-top: 1.2rem; max-width: 68ch; font-family: 'Manrope', sans-serif; font-size: 0.95rem; line-height: 1.65; color: #c3cde0; }
 
-    .done-toggle { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.9rem; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.14); border-radius: 10px; cursor: pointer; font-family: 'Manrope', sans-serif; font-size: 0.78rem; color: rgba(255,255,255,0.6); width: 100%; margin-bottom: 1.2rem; }
-    .done-toggle input { accent-color: #10b981; cursor: pointer; width: 15px; height: 15px; }
+    /* AÇÃO: a única coisa que o aluno faz nesta tela. */
+    .detalhe-acao { flex: 0 0 auto; }
+    .btn-concluir { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.9rem 1.4rem; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.2s; }
+    .btn-concluir:hover { background: #3b82f6; transform: translateY(-2px); }
+    /* O display acima venceria o atributo hidden. */
+    .btn-concluir[hidden] { display: none; }
+    .btn-concluir:focus-visible, .btn-desmarcar:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .estado-concluido { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+    .estado-concluido[hidden] { display: none; }
+    .selo-concluido { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.1rem; border-radius: 10px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.4); color: #34d399; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700; }
+    .btn-desmarcar { background: none; border: 0; padding: 0.2rem 0; cursor: pointer; font-family: 'Manrope', sans-serif; font-size: 0.82rem; color: rgba(255,255,255,0.55); text-decoration: underline; text-underline-offset: 2px; }
+    .btn-desmarcar:hover { color: #f0f6ff; }
 
-    .sec-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.58rem; font-weight: 700; color: rgba(255,255,255,0.25); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem; }
-    .checklist { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.2rem; }
-    .check-item { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.65rem 0.85rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; cursor: pointer; transition: all 0.2s; }
-    .check-item:hover { border-color: rgba(37,99,235,0.2); background: rgba(37,99,235,0.03); }
-    .check-item.checked { background: rgba(16,185,129,0.04); border-color: rgba(16,185,129,0.15); }
-    .check-box { width: 18px; height: 18px; flex-shrink: 0; border-radius: 5px; border: 1.5px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.2s; }
-    .check-item.checked .check-box { background: #10b981; border-color: #10b981; }
-    .check-item.checked .check-box::after { content: ''; width: 10px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); display: block; }
-    .check-text { font-family: 'Manrope', sans-serif; font-size: 0.8rem; color: rgba(255,255,255,0.65); line-height: 1.5; }
-    .check-item.checked .check-text { color: rgba(255,255,255,0.3); text-decoration: line-through; }
-
+    .detalhe-secao { margin-top: 1.8rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.07); }
+    .sec-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.45); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.8rem; }
     .divider { height: 1px; background: rgba(255,255,255,0.05); margin: 1rem 0; }
     .skills-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .skill-tag { padding: 0.28rem 0.7rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; font-family: 'Manrope', sans-serif; font-size: 0.72rem; color: rgba(255,255,255,0.55); cursor: default; transition: border-color 0.25s, box-shadow 0.25s, color 0.25s; }
@@ -143,7 +146,9 @@
       .rec-btn { font-size: 0.65rem; padding: 0.6rem 0.4rem; }
       .nav-links, .nav-user { display: none; }
       .btn-hamburger { display: flex; }
-      .hero-title { font-size: 1.4rem; }
+      .main-card { padding: 1.4rem 1.2rem; }
+      .detalhe-acao, .btn-concluir { width: 100%; justify-content: center; }
+      .estado-concluido { align-items: flex-start; }
     }
     @media (max-width: 400px) {
       .rec-grid { grid-template-columns: repeat(2, 1fr); }
@@ -199,11 +204,11 @@
 
   <main>
     <div class="hero fade-up">
-      <div class="hero-label font-jakarta">Sua Jornada</div>
-      <h1 class="hero-title font-jakarta">
-        <span id="mapTitle">Mapa de Carreira</span>
-   
-      </h1>
+      <div class="hero-label font-jakarta" id="mapTitle">Mapa de carreira</div>
+      <h1 class="jornada-titulo font-jakarta" id="jornadaTexto">Carregando o seu mapa...</h1>
+      <div class="jornada-barra" id="jornadaBarra" role="progressbar" aria-valuemin="0" aria-labelledby="jornadaTexto">
+        <div class="jornada-fill" id="jornadaFill"></div>
+      </div>
     </div>
 
     <div class="map-layout fade-up delay-1">
@@ -211,7 +216,7 @@
       <!-- TIMELINE SIDEBAR -->
       <div class="timeline-sidebar">
         <div class="sidebar-label font-jakarta">Etapas</div>
-        <div class="timeline" id="timeline"></div>
+        <ol class="timeline" id="timeline"></ol>
       </div>
 
       <!-- CONTEUDO -->
@@ -225,22 +230,36 @@
 
         <!-- CARD PRINCIPAL -->
         <div class="main-card">
-          <div class="main-card-empty font-manrope" id="detailsEmpty">← Selecione uma etapa para ver os detalhes</div>
+          <div class="main-card-empty font-manrope" id="detailsEmpty">Carregando o seu mapa...</div>
           <div id="detailsContent" style="display:none">
-            <div class="main-card-title font-jakarta" id="detailsTitle"></div>
-            <div class="main-card-sub font-manrope" id="detailsSub"></div>
+            <div class="detalhe-topo">
+              <div class="detalhe-cabeca">
+                <div class="detalhe-num font-jakarta" id="detailsNum"></div>
+                <h2 class="main-card-title font-jakarta" id="detailsTitle"></h2>
+                <div class="main-card-sub font-manrope" id="detailsSub"></div>
+              </div>
+              <!-- A ação da etapa: botão enquanto pendente; selo com a data e
+                   um "Desmarcar" discreto depois de concluída. -->
+              <div class="detalhe-acao" aria-live="polite">
+                <button type="button" class="btn-concluir font-jakarta" id="btnConcluir">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                  Marcar etapa como concluída
+                </button>
+                <div class="estado-concluido" id="estadoConcluido" hidden>
+                  <div class="selo-concluido font-jakarta" id="seloConcluido"></div>
+                  <button type="button" class="btn-desmarcar" id="btnDesmarcar">Desmarcar</button>
+                </div>
+              </div>
+            </div>
+            <p class="detalhe-texto" id="detailsDesc" hidden></p>
 
-            <label class="done-toggle">
-              <input type="checkbox" id="stepDoneToggle" />
-              <span class="font-manrope">Marcar etapa como concluída</span>
-            </label>
-
-            <div class="sec-label font-jakarta">O que fazer</div>
-            <div class="checklist" id="detailsChecklist"></div>
-
-            <div class="divider"></div>
-            <div class="sec-label font-jakarta">Habilidades em foco</div>
-            <div class="skills-tags" id="detailsSkills"></div>
+            <!-- "O que fazer" saiu em 30/11/2026: a lista vinha de caminhos[i]
+                 por posição e não era da etapa. Volta quando cada etapa tiver
+                 a sua lista no schema (ROADMAP, Fase 3). -->
+            <div class="detalhe-secao">
+              <div class="sec-label font-jakarta">Habilidades em foco</div>
+              <div class="skills-tags" id="detailsSkills"></div>
+            </div>
           </div>
         </div>
 
@@ -310,9 +329,10 @@
       enviar: (dados) => api.post('/api/mapa/progresso', dados),
       aoAvisar: mostrarAvisoProgresso,
     });
-    // Mesmos objetos do módulo: o resto da página só altera o conteúdo deles.
+    // Mesmo objeto do módulo: o resto da página só altera o conteúdo dele.
+    // As marcações antigas do "O que fazer" (checksFeitos) continuam no módulo,
+    // que as recebe do servidor e as reenvia a cada gravação, sem apagar nada.
     const etapasConcluidas = progressoMapa.estado.etapasConcluidas;
-    const checksFeitos = progressoMapa.estado.checksFeitos;
 
     function salvarProgresso() {
       return progressoMapa.salvar();
@@ -369,15 +389,6 @@
     const sv = (s,i) => etapasConcluidas[sk(s,i)] ? 'concluido' : (s.prazoVencido ? 'vencido' : 'pendente');
     const sl = st => st==='concluido'?['done','Concluído']:st==='vencido'?['vencido','Prazo vencido']:['pendente','Pendente'];
     const dataBr = iso => { const d = String(iso||'').slice(0,10).split('-'); return d.length===3 ? `${d[2]}/${d[1]}/${d[0]}` : ''; };
-    // Concluído mostra quando (data gravada pelo servidor); vencido mostra que o prazo acabou.
-    function textoPrazo(s, i) {
-      const vs = sv(s, i);
-      const marca = etapasConcluidas[sk(s, i)];
-      if (vs === 'concluido' && typeof marca === 'string') return `Concluído em ${dataBr(marca)}`;
-      if (vs === 'vencido') return `Prazo encerrado em ${dataBr(s.dataLimite)}`;
-      return s.prazo || s.sub || '';
-    }
-
     let recData = {};
 
     function openRec(tipo) {
@@ -400,6 +411,22 @@
       }
     }
 
+    const CHECK_SVG = '<svg width="10" height="10" fill="none" stroke="#fff" stroke-width="3.5" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+    // Mesma contagem da tela inicial: etapas do mapa com conclusão gravada.
+    function atualizarJornada() {
+      const total = stepsMapa.length;
+      const feitas = stepsMapa.filter((s, i) => etapasConcluidas[sk(s, i)]).length;
+      const forte = document.createElement('strong');
+      forte.textContent = `${feitas} de ${total}`;
+      document.getElementById('jornadaTexto').replaceChildren(forte, total === 1 ? ' etapa concluída' : ' etapas concluídas');
+      const barra = document.getElementById('jornadaBarra');
+      barra.setAttribute('aria-valuemax', String(total));
+      barra.setAttribute('aria-valuenow', String(feitas));
+      document.getElementById('jornadaFill').style.width = total ? `${Math.round((feitas / total) * 100)}%` : '0';
+    }
+
+    // Lista para navegar: só o título e um marcador de estado.
     function renderTimeline() {
       const tl = document.getElementById('timeline');
       const sel = document.getElementById('stepSelect');
@@ -407,90 +434,77 @@
       stepsMapa.forEach((step, i) => {
         const key = sk(step, i);
         const vs = sv(step, i);
-        const [bc, bt] = sl(vs);
         const isActive = selectedStepKey === key;
+        const titulo = step.titulo || `Etapa ${i+1}`;
 
-        // Timeline desktop
-        const div = document.createElement('div');
-        div.className = `tl-step ${bc}${isActive?' active':''}`;
-        div.innerHTML = `
-          <div class="tl-dot-wrap">
-            <div class="tl-dot">
-              <svg width="10" height="10" fill="none" stroke="${vs==='vencido'?'#f87171':'#3b82f6'}" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-              </svg>
-            </div>
-            <div class="tl-line"></div>
-          </div>
-          <div class="tl-info">
-            <div class="tl-title font-jakarta"></div>
-            <div class="tl-prazo font-manrope"></div>
-            <span class="tl-badge font-jakarta ${bc}"></span>
-          </div>
-        `;
-        div.querySelector('.tl-title').textContent = step.titulo||`Etapa ${i+1}`;
-        div.querySelector('.tl-prazo').textContent = textoPrazo(step, Math.max(i, 0));
-        div.querySelector('.tl-badge').textContent = bt;
+        const li = document.createElement('li');
+        li.className = `tl-item ${vs}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tl-step${isActive ? ' active' : ''}`;
+        if (isActive) btn.setAttribute('aria-current', 'step');
+        btn.innerHTML = `<span class="tl-marca" aria-hidden="true">${vs === 'concluido' ? CHECK_SVG : (vs === 'vencido' ? '!' : '')}</span><span class="tl-titulo"></span>`;
+        const tituloEl = btn.querySelector('.tl-titulo');
+        tituloEl.textContent = titulo;
+        // O estado em texto, para leitor de tela: o marcador é só visual.
+        const estado = document.createElement('span');
+        estado.className = 'sr-only';
+        estado.textContent = ` (${sl(vs)[1].toLowerCase()})`;
+        tituloEl.appendChild(estado);
         // Todo passo é clicável: antes, um status "locked" inventado pela IA
         // impedia o aluno de marcar um passo que ele já tinha feito.
-        div.addEventListener('click', () => selectStep(key));
-        tl.appendChild(div);
+        btn.addEventListener('click', () => selectStep(key));
+        li.appendChild(btn);
+        tl.appendChild(li);
 
         // Select mobile
         const opt = document.createElement('option');
         opt.value = key;
-        opt.textContent = `${step.titulo||`Etapa ${i+1}`}${step.prazo?' ('+step.prazo+')':''}`;
+        opt.textContent = `${vs === 'concluido' ? '✓ ' : ''}${titulo}`;
         if (isActive) opt.selected = true;
         sel.appendChild(opt);
       });
+      atualizarJornada();
+    }
+
+    // Painel para ler: etapa, prazo, estado e ação.
+    function renderAcao(step, i) {
+      const key = sk(step, i);
+      const vs = sv(step, i);
+      const sub = document.getElementById('detailsSub');
+      sub.classList.toggle('vencido', vs === 'vencido');
+      if (vs === 'vencido') sub.textContent = `Prazo encerrado em ${dataBr(step.dataLimite)}`;
+      else sub.textContent = step.prazo ? `Prazo: ${step.prazo}` : '';
+
+      const concluida = vs === 'concluido';
+      const marca = etapasConcluidas[key];
+      document.getElementById('btnConcluir').hidden = concluida;
+      document.getElementById('estadoConcluido').hidden = !concluida;
+      // A data vem do servidor. Logo depois de marcar, ela ainda não voltou.
+      document.getElementById('seloConcluido').textContent = concluida
+        ? (typeof marca === 'string' ? `✓ Concluída em ${dataBr(marca)}` : '✓ Concluída agora')
+        : '';
     }
 
     function selectStep(stepId) {
       const i = stepsMapa.findIndex((s,idx) => sk(s,idx) === String(stepId));
       const step = stepsMapa[i] || stepsMapa[0];
       if (!step) return;
-      selectedStepKey = sk(step, Math.max(i,0));
+      const idx = Math.max(i, 0);
+      selectedStepKey = sk(step, idx);
       renderTimeline();
 
       document.getElementById('detailsEmpty').style.display = 'none';
       document.getElementById('detailsContent').style.display = 'block';
+      document.getElementById('detailsNum').textContent = `Etapa ${idx + 1} de ${stepsMapa.length}`;
       document.getElementById('detailsTitle').textContent = step.titulo||'Detalhes';
-      document.getElementById('detailsSub').textContent = textoPrazo(step, Math.max(i, 0));
+      renderAcao(step, idx);
 
-      const toggle = document.getElementById('stepDoneToggle');
-      toggle.checked = Boolean(etapasConcluidas[selectedStepKey]);
-      toggle.onchange = () => {
-        // true só marca; a data de conclusão é gravada pelo servidor.
-        if (toggle.checked) etapasConcluidas[selectedStepKey] = true;
-        else delete etapasConcluidas[selectedStepKey];
-        salvarProgresso();
-        renderTimeline();
-        document.getElementById('detailsSub').textContent = textoPrazo(step, Math.max(i, 0));
-      };
-
-      const caminho = perfilMapa?.caminhos?.[i] || perfilMapa?.caminhos?.[0] || {};
-      const passos = (caminho.passos || perfilMapa?.proximosPassos || []).slice(0,6);
-      const cl = document.getElementById('detailsChecklist');
-      cl.innerHTML = '';
-      const checks = checksFeitos[selectedStepKey] || {};
-      (passos.length ? passos : ['Ver recomendações no seu resultado']).forEach((p, ci) => {
-        const titulo = typeof p === 'string' ? p : (p.titulo||'');
-        const cid = `${selectedStepKey}-${ci}`;
-        const isChecked = Boolean(checks[cid]);
-        const div = document.createElement('div');
-        div.className = `check-item${isChecked?' checked':''}`;
-        div.innerHTML = `<div class="check-box"></div><span class="check-text font-manrope"></span>`;
-        div.querySelector('.check-text').textContent = titulo;
-        div.addEventListener('click', () => {
-          const now = !div.classList.contains('checked');
-          div.classList.toggle('checked', now);
-          if (!checksFeitos[selectedStepKey]) checksFeitos[selectedStepKey] = {};
-          if (now) checksFeitos[selectedStepKey][cid] = true;
-          else delete checksFeitos[selectedStepKey][cid];
-          salvarProgresso();
-        });
-        cl.appendChild(div);
-      });
+      // "sub" é a descrição curta que o plano já traz para cada etapa.
+      const desc = document.getElementById('detailsDesc');
+      const textoSub = String(step.sub || '').trim();
+      desc.textContent = textoSub && textoSub !== step.titulo ? textoSub : '';
+      desc.hidden = !desc.textContent;
 
       const skills = (perfilMapa?.skills||[]).slice(0,6).filter(Boolean);
       const se = document.getElementById('detailsSkills');
@@ -502,6 +516,23 @@
         se.appendChild(span);
       });
     }
+
+    // Marcar e desmarcar. true só marca; a data é gravada pelo servidor.
+    // O foco vai para o controle que aparece, para quem usa teclado não se perder.
+    document.getElementById('btnConcluir').addEventListener('click', () => {
+      if (!selectedStepKey) return;
+      etapasConcluidas[selectedStepKey] = true;
+      salvarProgresso();
+      selectStep(selectedStepKey);
+      document.getElementById('btnDesmarcar').focus();
+    });
+    document.getElementById('btnDesmarcar').addEventListener('click', () => {
+      if (!selectedStepKey) return;
+      delete etapasConcluidas[selectedStepKey];
+      salvarProgresso();
+      selectStep(selectedStepKey);
+      document.getElementById('btnConcluir').focus();
+    });
 
     function renderLista(id, itens, fmt) {
       const el = document.getElementById(id);
@@ -520,7 +551,7 @@
       ];
       document.getElementById('navGreeting').textContent = `Olá, ${fn(usuario.nome)}`;
       document.getElementById('navAvatar').textContent = usuario.avatar_iniciais || ini(usuario.nome);
-      document.getElementById('mapTitle').textContent = perfilMapa.areaPrincipal||'Mapa de Carreira';
+      document.getElementById('mapTitle').textContent = perfilMapa.areaPrincipal ? `Mapa de carreira · ${perfilMapa.areaPrincipal}` : 'Mapa de carreira';
       const compatEl = document.getElementById('mapCompatPct');
       if (compatEl) compatEl.textContent = pct(perfilMapa.percentualCompatibilidade) + '% compatível';
       // O cache aparece primeiro; quando o servidor responde, a tela é refeita com o que veio dele.
