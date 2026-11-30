@@ -96,12 +96,6 @@
     .btn-desmarcar { background: none; border: 0; padding: 0.2rem 0; cursor: pointer; font-family: 'Manrope', sans-serif; font-size: 0.82rem; color: rgba(255,255,255,0.55); text-decoration: underline; text-underline-offset: 2px; }
     .btn-desmarcar:hover { color: #f0f6ff; }
 
-    .detalhe-secao { margin-top: 1.8rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.07); }
-    .sec-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.45); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.8rem; }
-    .divider { height: 1px; background: rgba(255,255,255,0.05); margin: 1rem 0; }
-    .skills-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .skill-tag { padding: 0.28rem 0.7rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; font-family: 'Manrope', sans-serif; font-size: 0.72rem; color: rgba(255,255,255,0.55); cursor: default; transition: border-color 0.25s, box-shadow 0.25s, color 0.25s; }
-    .skill-tag:hover { border-color: rgba(37,99,235,0.6); box-shadow: 0 0 10px rgba(37,99,235,0.3); color: #93c5fd; }
 
     /* RECOMENDAÇÕES BOTÕES + OVERLAY */
     .rec-section-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.85rem; font-weight: 800; color: #f0f6ff; margin-bottom: 0.75rem; }
@@ -253,13 +247,11 @@
             </div>
             <p class="detalhe-texto" id="detailsDesc" hidden></p>
 
-            <!-- "O que fazer" saiu em 30/11/2026: a lista vinha de caminhos[i]
-                 por posição e não era da etapa. Volta quando cada etapa tiver
-                 a sua lista no schema (ROADMAP, Fase 3). -->
-            <div class="detalhe-secao">
-              <div class="sec-label font-jakarta">Habilidades em foco</div>
-              <div class="skills-tags" id="detailsSkills"></div>
-            </div>
+            <!-- Saíram em 30/11/2026 dois blocos que fingiam ser da etapa e não
+                 eram: "O que fazer" (vinha de caminhos[i] pela posição) e
+                 "Habilidades em foco" (eram as habilidades do perfil, iguais em
+                 todas as etapas). Voltam quando o schema der a cada etapa a sua
+                 lista e as suas habilidades (ROADMAP, Fase 3, pendência 9). -->
           </div>
         </div>
 
@@ -505,16 +497,6 @@
       const textoSub = String(step.sub || '').trim();
       desc.textContent = textoSub && textoSub !== step.titulo ? textoSub : '';
       desc.hidden = !desc.textContent;
-
-      const skills = (perfilMapa?.skills||[]).slice(0,6).filter(Boolean);
-      const se = document.getElementById('detailsSkills');
-      se.innerHTML = '';
-      (skills.length ? skills : ['Habilidades da IA']).forEach(s => {
-        const span = document.createElement('span');
-        span.className = 'skill-tag font-manrope';
-        span.textContent = s;
-        se.appendChild(span);
-      });
     }
 
     // Marcar e desmarcar. true só marca; a data é gravada pelo servidor.
