@@ -68,6 +68,11 @@ body::before {
   gap: 4rem;
   align-items: center;
 }
+/* Cadastro: o formulário é alto, e centralizar as duas colunas jogava o
+   título uns 245 px abaixo do topo do formulário. Alinhadas pelo topo, as
+   duas metades começam juntas, como no login. */
+.auth-main--topo { align-items: start; }
+
 .auth-intro h1 {
   font-size: clamp(2.4rem, 4.4vw, 3.6rem);
   font-weight: 900;

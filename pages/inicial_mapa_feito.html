@@ -79,6 +79,50 @@
       line-height: 1.7; max-width: 780px;
     }
 
+    /* ====== RETORNO: próximo passo e jornada ======
+       Só aparece quando o plano tem mapa. Mesma linguagem da tela inicial
+       pública e do login: texto grande, filete azul, sem cartão. */
+    .retorno {
+      margin-bottom: 3rem;
+      padding-left: 2rem;
+      border-left: 2px solid rgba(59,130,246,0.35);
+      max-width: 820px;
+    }
+    .retorno-rotulo {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.75rem; font-weight: 700; color: #3b82f6;
+      letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.5rem;
+    }
+    .retorno-titulo {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.6rem, 3.2vw, 2.4rem); font-weight: 800;
+      color: #f0f6ff; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 0.5rem;
+    }
+    .retorno-prazo {
+      font-family: 'Manrope', sans-serif;
+      font-size: 1rem; color: #93c5fd; margin-bottom: 1.3rem;
+    }
+    .retorno-prazo.vencido { color: #f87171; }
+    .retorno-btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.85rem 1.5rem; border-radius: 10px;
+      background: #2563eb; color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .retorno-btn:hover { background: #3b82f6; transform: translateY(-2px); }
+    .jornada { margin-top: 2.2rem; max-width: 560px; }
+    .jornada-texto {
+      font-family: 'Manrope', sans-serif;
+      font-size: 1rem; color: #c3cde0; margin-bottom: 0.6rem;
+    }
+    .jornada-texto strong { color: #f0f6ff; font-weight: 800; }
+    .jornada-barra {
+      height: 10px; border-radius: 6px; overflow: hidden;
+      background: rgba(255,255,255,0.08);
+    }
+    .jornada-fill { height: 100%; width: 0; background: #10b981; border-radius: 6px; }
+
     /* ====== PROFILE GRID ====== */
     .profile-grid {
       display: grid;
@@ -401,6 +445,7 @@
     @media (max-width: 900px) {
       .profile-grid { grid-template-columns: 1fr; }
       .areas-grid { grid-template-columns: 1fr 1fr; }
+      .retorno { padding-left: 1.2rem; }
     }
     @media (max-width: 698px) {
       .nav-links, .nav-user { display: none; }
@@ -626,6 +671,22 @@
       <p class="font-manrope" id="heroDesc">Seu perfil está pronto. Veja suas áreas recomendadas e acompanhe o seu plano.</p>
     </div>
 
+    <!-- PRÓXIMO PASSO E JORNADA. Preenchido por renderRetorno com o mapa que
+         /api/perfil já devolve (status de cada etapa calculado no backend).
+         Fica escondido quando o plano não tem mapa: aí a tela é a de antes. -->
+    <section class="retorno fade-up" id="retorno" hidden>
+      <p class="retorno-rotulo font-jakarta" id="retornoRotulo">Seu próximo passo</p>
+      <h2 class="retorno-titulo font-jakarta" id="retornoTitulo"></h2>
+      <p class="retorno-prazo font-manrope" id="retornoPrazo"></p>
+      <a class="retorno-btn font-jakarta" id="retornoBtn" href="mapa_carreira.html"><span id="retornoBtnTexto">Abrir no mapa</span> <span aria-hidden="true">&rarr;</span></a>
+      <div class="jornada">
+        <p class="jornada-texto font-manrope" id="jornadaTexto"></p>
+        <div class="jornada-barra" id="jornadaBarra" role="progressbar" aria-valuemin="0" aria-labelledby="jornadaTexto">
+          <div class="jornada-fill" id="jornadaFill"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- PROFILE GRID -->
     <div class="profile-grid fade-up delay-1">
 
@@ -641,12 +702,15 @@
           </div>
         </div>
         <div class="profile-tag font-jakarta" id="profileTag">Perfil em construção</div>
-        <div class="compat-row">
-          <span class="compat-label font-manrope">Compatibilidade Geral</span>
-          <span class="compat-pct font-jakarta" id="compatPct">0%</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="compatFill" style="width: 0%"></div>
+        <!-- Com mapa, a compatibilidade fica só nos cards de área (ver carregarInicial). -->
+        <div id="compatBloco">
+          <div class="compat-row">
+            <span class="compat-label font-manrope">Compatibilidade Geral</span>
+            <span class="compat-pct font-jakarta" id="compatPct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="compatFill" style="width: 0%"></div>
+          </div>
         </div>
         <div class="skills-label font-jakarta">Hard Skills em Foco</div>
         <div class="skills-tags" id="skillsTags"></div>
@@ -889,6 +953,69 @@ function renderPlano(perfil) {
   });
 }
 
+    // Mesmas regras do mapa (mapa_carreira.html): chave = id da etapa ou
+    // step-<posição>; o próximo passo é a primeira etapa não concluída.
+    const chaveEtapa = (etapa, i) => String(etapa?.id || `step-${i}`);
+    const dataBr = (iso) => {
+      const d = String(iso || '').slice(0, 10).split('-');
+      return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : '';
+    };
+
+    // Devolve true se o plano tem mapa e o bloco foi mostrado. Usa só o que
+    // /api/perfil devolve: status, concluidoEm, prazo e dataLimite de cada etapa.
+    function renderRetorno(perfil) {
+      const etapas = (perfil?.mapaCarreira || []).filter((e) => e && typeof e === 'object');
+      if (!etapas.length) return false;
+
+      const total = etapas.length;
+      const feitas = etapas.filter((e) => e.status === 'concluido').length;
+      const proxima = etapas.findIndex((e) => e.status !== 'concluido');
+
+      const rotulo = document.getElementById('retornoRotulo');
+      const titulo = document.getElementById('retornoTitulo');
+      const prazo = document.getElementById('retornoPrazo');
+      const btn = document.getElementById('retornoBtn');
+      const btnTexto = document.getElementById('retornoBtnTexto');
+      prazo.classList.remove('vencido');
+
+      if (proxima >= 0) {
+        const etapa = etapas[proxima];
+        rotulo.textContent = 'Seu próximo passo';
+        titulo.textContent = etapa.titulo || `Etapa ${proxima + 1}`;
+        if (etapa.status === 'vencido' && etapa.dataLimite) {
+          prazo.textContent = `Prazo encerrado em ${dataBr(etapa.dataLimite)}`;
+          prazo.classList.add('vencido');
+        } else {
+          prazo.textContent = etapa.prazo ? `Prazo: ${etapa.prazo}` : '';
+        }
+        btn.href = `mapa_carreira.html?etapa=${encodeURIComponent(chaveEtapa(etapa, proxima))}`;
+        btnTexto.textContent = 'Abrir no mapa';
+      } else {
+        // Tudo concluído: diz isso, em vez de um bloco de próximo passo vazio.
+        const ultima = etapas.map((e) => e.concluidoEm).filter(Boolean).sort().pop();
+        rotulo.textContent = 'Mapa completo';
+        titulo.textContent = total === 1
+          ? 'Você concluiu a etapa do seu mapa.'
+          : `Você concluiu as ${total} etapas do seu mapa.`;
+        prazo.textContent = ultima ? `Última etapa concluída em ${dataBr(ultima)}` : '';
+        btn.href = 'mapa_carreira.html';
+        btnTexto.textContent = 'Ver o mapa';
+      }
+      prazo.hidden = !prazo.textContent;
+
+      const texto = document.getElementById('jornadaTexto');
+      const forte = document.createElement('strong');
+      forte.textContent = `${feitas} de ${total}`;
+      texto.replaceChildren(forte, total === 1 ? ' etapa concluída' : ' etapas concluídas');
+      const barra = document.getElementById('jornadaBarra');
+      barra.setAttribute('aria-valuemax', String(total));
+      barra.setAttribute('aria-valuenow', String(feitas));
+      document.getElementById('jornadaFill').style.width = `${Math.round((feitas / total) * 100)}%`;
+
+      document.getElementById('retorno').hidden = false;
+      return true;
+    }
+
     function openOverlay(index) {
       if (typeof index === 'string') {
         const title = index;
@@ -949,6 +1076,14 @@ const perfil = perfilResult;
         document.getElementById('profileName').textContent = nome;
         document.getElementById('profileTag').textContent = resumoPerfil(perfil);
         document.getElementById('heroDesc').textContent = textoHeroInicial(perfil);
+
+        // Com mapa, o primeiro bloco é o próximo passo e a jornada. A frase
+        // sobre as áreas e a compatibilidade geral saem do topo; a
+        // compatibilidade continua em cada card de área.
+        if (renderRetorno(perfil)) {
+          document.getElementById('heroDesc').hidden = true;
+          document.getElementById('compatBloco').hidden = true;
+        }
 
         const compat = pct(perfil.percentualCompatibilidade);
         document.getElementById('compatPct').textContent = `${compat}%`;
