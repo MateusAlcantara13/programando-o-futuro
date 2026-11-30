@@ -1,0 +1,284 @@
+/* Login e cadastro. Mesma linguagem do herói da página inicial: título
+   grande à esquerda, formulário à direita, sem cartão flutuante. O filete
+   vertical à esquerda do formulário lembra a linha do mapa de exemplo. */
+
+:root {
+  /* Texto secundário com contraste de 9,7:1 sobre o fundo. Antes era branco
+     a 45-55% de opacidade, entre 4,5:1 e 5,3:1. */
+  --acesso-texto-2: #a9b6d3;
+  --acesso-borda: rgba(255, 255, 255, 0.14);
+}
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  position: relative;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px;
+  right: -200px;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.12) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* NAV */
+.auth-nav {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+}
+.auth-nav .logo {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+.auth-nav .voltar {
+  font-size: 0.9rem;
+  color: var(--acesso-texto-2);
+  transition: color 0.2s;
+}
+.auth-nav .voltar:hover { color: var(--text-primary); }
+
+/* MAIN: duas colunas, título e formulário */
+.auth-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.5rem 2rem 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 4rem;
+  align-items: center;
+}
+.auth-intro h1 {
+  font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+.auth-intro h1 .accent { color: var(--blue-light); }
+.auth-intro p {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--acesso-texto-2);
+  max-width: 26rem;
+}
+
+.auth-form {
+  max-width: 520px;
+  border-left: 2px solid rgba(59, 130, 246, 0.35);
+  padding-left: 2.5rem;
+}
+
+/* Erro: fica logo acima do botão, para aparecer onde o aluno está olhando. */
+.auth-alert {
+  display: none;
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.9rem;
+  color: #fca5a5;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* CAMPOS */
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acesso-texto-2);
+  margin-bottom: 0.4rem;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.form-row .form-group { margin-bottom: 0; }
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap .input-icon {
+  position: absolute;
+  left: 0.95rem;
+  color: rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+}
+.input-wrap input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--acesso-borda);
+  border-radius: 10px;
+  padding: 0.75rem 1rem 0.75rem 2.7rem;
+  color: var(--text-primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.input-wrap input::placeholder { color: rgba(255, 255, 255, 0.4); }
+.input-wrap input:focus {
+  border-color: rgba(59, 130, 246, 0.7);
+  background: rgba(59, 130, 246, 0.06);
+}
+.input-wrap .toggle-pass {
+  position: absolute;
+  right: 0.9rem;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+.input-wrap .toggle-pass:hover { color: var(--text-primary); }
+
+/* BOTÃO */
+.btn-submit {
+  width: 100%;
+  padding: 0.95rem;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.btn-submit:hover:not(:disabled) {
+  background: var(--blue-light);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+}
+.btn-submit:disabled { cursor: not-allowed; }
+
+.auth-footer {
+  margin-top: 1.2rem;
+  font-size: 0.92rem;
+  color: var(--acesso-texto-2);
+}
+.auth-footer a {
+  color: #93c5fd;
+  font-weight: 700;
+}
+.auth-footer a:hover { color: var(--text-primary); }
+
+/* TERMO DA LGPD (cadastro): resumo curto visível, sem caixa com rolagem,
+   e o texto completo na página "Como seus dados são usados". */
+.termo-lgpd { margin: 0.2rem 0 1rem; }
+.termo-lgpd-titulo {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.35rem;
+}
+.termo-lgpd-texto {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #c3cde0;
+}
+.termo-lgpd-texto p { margin: 0 0 0.3rem; }
+.termo-lgpd-link {
+  display: inline-block;
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #93c5fd;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.termo-lgpd-link:hover { color: var(--text-primary); }
+.termo-lgpd-link-nota { font-weight: 400; }
+.termo-lgpd-aceite {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 0.75rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.termo-lgpd-aceite input {
+  margin-top: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+.termo-lgpd-motivo {
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: #fca5a5;
+}
+.termo-lgpd-motivo:empty { display: none; }
+
+.page-footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Telas estreitas: uma coluna, título em cima. */
+@media (max-width: 860px) {
+  .auth-main {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 0.5rem 1rem 2rem;
+    align-items: start;
+    align-content: start;
+  }
+  .auth-nav { padding: 1rem; }
+  .auth-intro h1 { font-size: clamp(2rem, 8vw, 2.6rem); }
+  .auth-intro p { font-size: 0.98rem; }
+  .auth-form {
+    max-width: none;
+    border-left: none;
+    padding-left: 0;
+  }
+}
+@media (max-width: 480px) {
+  .form-row { grid-template-columns: 1fr; }
+}
