@@ -526,9 +526,14 @@
       // O cache aparece primeiro; quando o servidor responde, a tela é refeita com o que veio dele.
       await progressoMapa.carregar(atualizarTelaProgresso);
       renderTimeline();
-      // Abre no primeiro passo ainda não concluído.
+      // Abre na etapa pedida pela URL (?etapa=<chave>, do botão da tela
+      // inicial). Sem ela, ou com chave que não existe, abre no primeiro
+      // passo ainda não concluído.
+      const pedida = new URLSearchParams(location.search).get('etapa');
+      const ip = pedida ? stepsMapa.findIndex((s, idx) => sk(s, idx) === pedida) : -1;
       const ai = stepsMapa.findIndex((s, idx) => !etapasConcluidas[sk(s, idx)]);
-      selectStep(sk(stepsMapa[ai>=0?ai:0], ai>=0?ai:0));
+      if (ip >= 0) selectStep(pedida);
+      else selectStep(sk(stepsMapa[ai>=0?ai:0], ai>=0?ai:0));
       recData.caminhos  = (perfilMapa.caminhos||[]).slice(0,5).map(i => `<strong>${lim(i.titulo||'Caminho',45)}</strong>${lim(i.descricao||`${i.prazo||''} • ${i.dificuldade||''}`.trim(),100)}`);
       recData.faculdades = (perfilMapa.faculdades||[]).slice(0,5).map(i => `<strong>${lim(i.nome||'Faculdade',40)}</strong>${i.cidade||''} • ${i.programa||i.tipo||''}`);
       recData.tecnicos   = (perfilMapa.cursosTecnicos||[]).slice(0,5).map(i => `<strong>${lim(i.nome||'Curso',40)}</strong>${i.instituicao||''} • ${i.duracao||''} • ${i.gratuito?'Gratuito':'Pago'}`);
