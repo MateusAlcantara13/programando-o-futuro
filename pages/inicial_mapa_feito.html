@@ -622,7 +622,7 @@
 
     <!-- HERO -->
     <div class="hero-section fade-up">
-      <h1 class="font-jakarta">Bem-vindo de volta, <span class="accent" id="heroName">aluno!</span></h1>
+      <h1 class="font-jakarta">Que bom te ver de volta<span class="accent" id="heroName">!</span></h1>
       <p class="font-manrope" id="heroDesc">Seu perfil está pronto. Veja suas áreas recomendadas e acompanhe o seu plano.</p>
     </div>
 
@@ -943,7 +943,9 @@ const perfil = perfilResult;
         const nome = usuario.nome || 'Aluno';
         document.getElementById('navGreeting').textContent = `Olá, ${primeiroNome(nome)}`;
         document.getElementById('navAvatar').textContent = usuario.avatar_iniciais || iniciais(nome);
-        document.getElementById('heroName').textContent = `${primeiroNome(nome)}!`;
+        // Sem nome, a saudação fica sem vocativo, em vez de cair num "aluno" genérico.
+        const primeiroNomeReal = String(usuario.nome || '').trim().split(/\s+/)[0];
+        document.getElementById('heroName').textContent = primeiroNomeReal ? `, ${primeiroNomeReal}!` : '!';
         document.getElementById('profileName').textContent = nome;
         document.getElementById('profileTag').textContent = resumoPerfil(perfil);
         document.getElementById('heroDesc').textContent = textoHeroInicial(perfil);

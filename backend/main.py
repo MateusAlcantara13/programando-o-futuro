@@ -1162,18 +1162,16 @@ async def verificar_senha(senha: str, armazenada: str) -> bool:
 # a versão aceita. Qualquer mudança no texto exige uma versão nova: assim
 # sempre dá para saber o que cada pessoa leu.
 # RASCUNHO: revisar o texto com o orientador antes de usar com alunos.
-TERMO_LGPD_VERSAO = "2026-11-26"
+TERMO_LGPD_VERSAO = "2026-11-30"
+# Resumo curto, sem rolagem, na tela de cadastro. O texto completo está em
+# pages/privacidade.html, com link logo abaixo do resumo. A versão
+# 2026-11-26 tinha quatro parágrafos longos numa caixa com rolagem.
 TERMO_LGPD_PARAGRAFOS = (
-    "Para criar sua conta, o Programando o Futuro guarda o seu nome, o seu e-mail, a sua senha "
-    "(guardada de forma protegida, que ninguém consegue ler), a sua cidade, se você informar, e as "
-    "respostas que você der no questionário e nos módulos.",
-    "Esses dados são usados só para montar o seu plano de carreira e mostrar o seu progresso. Para "
-    "gerar o plano, as suas respostas são enviadas ao Claude, um serviço de inteligência artificial "
-    "da empresa Anthropic, que fica fora do Brasil.",
-    "A equipe do projeto, do Centro Universitário SENAI-SP, pode ver as suas respostas para "
-    "acompanhar e melhorar o sistema. Os seus dados não são vendidos nem usados para propaganda.",
-    "Você pode pedir a qualquer momento para ver, corrigir ou apagar os seus dados, falando com a "
-    "equipe do projeto na sua escola.",
+    "Guardamos o seu nome, o seu e-mail, a sua cidade e as suas respostas.",
+    "Para montar o seu plano de carreira, o seu nome e as suas respostas vão para o Claude, a "
+    "inteligência artificial da Anthropic, uma empresa dos Estados Unidos.",
+    "A equipe do projeto pode ver as suas respostas para acompanhar o sistema.",
+    "Os seus dados não são vendidos nem usados para propaganda.",
 )
 TERMO_LGPD_CONFIRMACAO = "Li e aceito que meus dados sejam usados como descrito acima."
 
