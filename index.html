@@ -102,134 +102,151 @@
         display: flex;
         justify-content: center;
       }
-      .hero-img-wrap {
-        position: relative;
+      /* ====== MAPA DE EXEMPLO (herói) ======
+         Sem JavaScript, o mapa aparece completo: este é o estado final.
+         A animação só existe com a classe .animar, que o script põe
+         depois do primeiro desenho. */
+      .mapa-cartao {
         width: 100%;
-        max-width: 520px;
-        animation: float 6s ease-in-out infinite;
-      }
-      .hero-img-wrap img {
-        width: 100%;
+        max-width: 500px;
+        background: rgba(17, 24, 39, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 20px;
-        border: 1px solid rgba(37, 99, 235, 0.2);
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5),
-          0 0 40px rgba(37, 99, 235, 0.15);
+        padding: 1.6rem 1.6rem 1.2rem;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
       }
-      .hero-floating-card {
-        position: absolute;
-        bottom: -20px;
-        left: -20px;
-        background: rgba(13, 20, 36, 0.95);
-        border: 1px solid rgba(37, 99, 235, 0.25);
-        backdrop-filter: blur(12px);
-        border-radius: 14px;
-        padding: 1rem 1.2rem;
+      .selo-exemplo {
+        display: inline-block;
+        font-family: "Manrope", sans-serif;
+        font-size: 1rem;
+        line-height: 1.4;
+        color: var(--text-primary);
+        border: 1.5px solid rgba(240, 246, 255, 0.55);
+        border-radius: 8px;
+        padding: 0.4rem 0.8rem;
+        margin-bottom: 1.3rem;
+      }
+      .mapa-rotulo {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--blue-light);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .mapa-area {
+        font-size: 1.4rem;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        margin-bottom: 1.2rem;
+      }
+      .mapa-etapas {
+        list-style: none;
+      }
+      .etapa {
+        position: relative;
         display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        animation: pulse-glow 3s ease-in-out infinite;
-        min-width: 200px;
+        gap: 0.9rem;
+        padding-bottom: 1.1rem;
       }
-      .floating-icon {
-        width: 36px;
-        height: 36px;
-        background: var(--blue);
-        border-radius: 10px;
+      .etapa:last-child {
+        padding-bottom: 0;
+      }
+      .etapa-marca {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        border: 1.5px solid #2563eb;
+        background: rgba(37, 99, 235, 0.18);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1rem;
-        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
       }
-      .floating-text strong {
+      .etapa.concluida .etapa-marca {
+        border-color: rgba(16, 185, 129, 0.6);
+        background: rgba(16, 185, 129, 0.12);
+      }
+      /* Trecho de linha que liga a marca desta etapa à marca da seguinte. */
+      .etapa-trilho {
+        position: absolute;
+        left: 13px;
+        top: 28px;
+        bottom: 0;
+        width: 2px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .etapa-preenche {
         display: block;
-        font-size: 0.8rem;
-        font-weight: 600;
+        height: 100%;
+        background: #3b82f6;
+        transform-origin: top;
+      }
+      .etapa-texto {
+        padding-top: 0.15rem;
+      }
+      .etapa-titulo {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.3;
         color: var(--text-primary);
       }
-      .floating-text span {
-        font-size: 0.72rem;
+      .etapa-prazo {
+        font-family: "Manrope", sans-serif;
+        font-size: 0.9rem;
+        color: #60a5fa;
+        margin-top: 0.1rem;
+      }
+      .etapa.concluida .etapa-prazo {
         color: var(--text-secondary);
       }
-
-      /* ====== COMO FUNCIONA ====== */
-      #como-funciona {
-        padding: 6rem 0;
-        background: var(--bg-secondary);
-        position: relative;
-        overflow: hidden;
-      }
-      .how-bg-text {
-        position: absolute;
-        top: 20%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-
-        font-size: clamp(6rem, 15vw, 11rem);
-        font-weight: 900;
-        color: rgba(255, 255, 255, 0.025);
-        letter-spacing: -0.05em;
-        pointer-events: none;
-        white-space: nowrap;
-        user-select: none;
-      }
-      .how-header {
-        text-align: center;
-        margin-bottom: 4rem;
-        position: relative;
-        z-index: 1;
-      }
-      .how-header .section-subtitle {
-        margin-top: 0.6rem;
-        font-size: clamp(1rem, 2vw, 1.2rem);
-      }
-      .steps-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 2rem;
-        position: relative;
-        z-index: 1;
-      }
-      .step-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--border-card);
-        border-radius: 16px;
-        padding: 2rem;
-        text-align: center;
-        transition: all 0.3s ease;
-      }
-      .step-card:hover {
-        border-color: rgba(37, 99, 235, 0.3);
-        background: rgba(37, 99, 235, 0.04);
-        transform: translateY(-6px);
-      }
-      .step-num {
-        font-size: 3.5rem;
-        font-weight: 800;
-        color: rgba(37, 99, 235, 0.25);
-        line-height: 1;
-        margin-bottom: 1rem;
-      }
-      .step-icon {
-        width: 70px;
-        height: 70px;
-        background: #242a39;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 1.5rem;
-        font-size: 1.4rem;
-      }
-      .step-card h3 {
-        font-size: 1.1rem;
+      .etapa-status {
+        display: inline-block;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 0.68rem;
         font-weight: 700;
-        margin-bottom: 0.6rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.1rem 0.45rem;
+        border-radius: 4px;
+        margin-top: 0.3rem;
+        background: rgba(37, 99, 235, 0.15);
+        color: #60a5fa;
+        border: 1px solid rgba(37, 99, 235, 0.25);
       }
-      .step-card p {
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-        line-height: 1.6;
+      .etapa.concluida .etapa-status {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border-color: rgba(16, 185, 129, 0.25);
+      }
+
+      /* A linha anda em velocidade constante: o script dá a cada trecho uma
+         duração proporcional à altura dele, somando 2,5 s, e faz cada etapa
+         acender no instante em que a linha chega nela. Roda uma vez só. */
+      .mapa-etapas.animar .etapa-preenche {
+        animation: mapa-linha var(--dur, 0.5s) linear var(--atraso, 0s) both;
+      }
+      .mapa-etapas.animar .etapa-marca,
+      .mapa-etapas.animar .etapa-texto {
+        animation: mapa-etapa 0.45s ease-out var(--chega, 0s) both;
+      }
+      @keyframes mapa-linha {
+        from { transform: scaleY(0); }
+        to { transform: scaleY(1); }
+      }
+      @keyframes mapa-etapa {
+        from { opacity: 0.12; transform: translateX(-6px); }
+        to { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mapa-etapas.animar .etapa-preenche,
+        .mapa-etapas.animar .etapa-marca,
+        .mapa-etapas.animar .etapa-texto {
+          animation: none;
+        }
       }
 
       /* ====== BENEFÍCIOS ====== */
@@ -458,26 +475,6 @@
         margin-top: 0.3rem;
       }
 
-      /* Card com imagem de fundo */
-      .benefit-card.bg-image {
-        position: relative;
-        overflow: hidden;
-      }
-      .benefit-card.bg-image img.card-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.3;
-  z-index: 0;
-  pointer-events: none;
-}
-      .benefit-card.bg-image > *:not(.card-bg) {
-        position: relative;
-        z-index: 1;
-      }
-
       .inline-stat {
   margin-top: auto;  /* empurra pro baixo */
   border-top: 1px solid rgba(255,255,255,0.08);
@@ -598,13 +595,6 @@
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
       }
 
-      .floating-text .icon {
-        width: 32px;
-        height: 32px;
-        object-fit: contain;
-        border: none;
-        border-radius: 0;
-      }
     </style>
 
     <style #RESPONSIVE>
@@ -622,11 +612,6 @@
   
     .hero-title {
       font-size: clamp(2rem, 4vw, 3rem) !important;
-    }
-  
-    .steps-grid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.2rem;
     }
   
     .benefits-grid {
@@ -673,14 +658,11 @@
       margin-bottom: 4rem;
     }
   
-    .hero-right {
-      order: -1;
+    .mapa-cartao {
+      max-width: 100%;
+      padding: 1.3rem 1.1rem 1rem;
     }
-  
-    .hero-img-wrap {
-      max-width: 100% !important;
-    }
-  
+
     .hero-title {
       font-size: clamp(2rem, 8vw, 2.8rem) !important;
     }
@@ -689,33 +671,6 @@
       max-width: 100% !important;
       font-size: 0.95rem !important;
     }
-  
-    .hero-floating-card {
-      bottom: -10px;
-      left: 10px;
-      min-width: 170px;
-    }
-  
-    /* COMO FUNCIONA */
-    .steps-grid {
-      grid-template-columns: 1fr !important;
-      gap: 1rem;
-    }
-  
-    .how-bg-text {
-        position: absolute;
-        top: 10%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-size: clamp(5rem, 15vw, 11rem);
-        font-weight: 900;
-        color: rgba(255, 255, 255, 0.025);
-        letter-spacing: -0.05em;
-        pointer-events: none;
-        white-space: nowrap;
-        user-select: none;
-        z-index: 0;
-      }
   
     /* BENEFÍCIOS */
     .benefits-grid {
@@ -867,31 +822,10 @@
       width: 47%;
       justify-content: center;
     }
-    .hero-floating-card{
-        left: 0px;
-        right: auto;
-        top: auto;
-        bottom: -10px;
-    }
   
     .badge {
       font-size: 0.65rem;
     }
-    .how-bg-text {
-        position: absolute;
-        top: 10%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-size: clamp(5rem, 15vw, 11rem);
-        font-weight: 900;
-        color: rgba(255, 255, 255, 0.025);
-        letter-spacing: -0.05em;
-        pointer-events: none;
-        white-space: nowrap;
-        user-select: none;
-        z-index: 0;
-      }
-
       .benefit-card .icon-decorativo {
         position: absolute;
         right: 60px;
@@ -906,58 +840,6 @@
       .inline-stat{
         display: none;
       }
-    .step-card {
-      padding: 1.4rem !important;
-      position: relative;
-    }
-
-      .step-num {
-        position: relative;
-        bottom: 6%;
-        left: 37%;
-        font-size: 5.5rem;
-        font-weight: 900;
-        color: rgba(37, 100, 235, 0.123);
-        line-height: 1;
-        margin-bottom: 1rem;
-      }
-      .step-icon {
-        bottom: 6%;
-        left: 32%;
-        background: #242a39;
-        border-radius: 14px;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 1.5rem;
-        font-size: 1.4rem;
-      }
-      .step-card h3 {
-        text-align: left;
-           position: relative;
-        bottom: 30%;
-        /* right: 20%; */
-        font-size: 1.1rem;
-        font-weight: 700;
-        margin-bottom: 0.6rem;
-      }
-      .step-card p {
-        position: relative;
-        bottom: 30%;
-        text-align: left;
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-        line-height: 1.6;
-      }
-      .step-card{
-        width: auto;
-        height: 220px;
-      }
-  
-    .how-header .section-subtitle {
-      font-size: 0.9rem !important;
-    }
-  
     .benefits-header h2 {
       font-size: 1.6rem !important;
       margin-top: 2rem;
@@ -1007,7 +889,6 @@
         <nav>
           <ul class="nav-links">
             <li><a class="font-manrope" href="#inicio" class="active">Início</a></li>
-            <li><a class="font-manrope" href="#como-funciona">Como funciona</a></li>
             <li><a class="font-manrope" href="#beneficios">Benefícios</a></li>
           </ul>
         </nav>
@@ -1033,95 +914,68 @@
             </p>
             <div class="hero-ctas fade-up fade-up-3">
               <a href="pages/cadastro.html" class="btn-primary font-jakarta">Começar Teste</a>
-              <a href="#como-funciona" class="btn-secondary font-jakarta"
+              <a href="#beneficios" class="btn-secondary font-jakarta"
                 >Saiba mais</a
               >
             </div>
           </div>
 
-          <div class="hero-right fade-up fade-up-2">
-            <div class="hero-img-wrap">
-              <img src="assets/images/image.png" alt="Plataforma futurista" />
-              <div class="hero-floating-card">
-                <div class="floating-text">
-                  <img
-                    width="5"
-                    height="5"
-                    src="assets/images/icons/Icon.png
-                    "
-                    alt=""
-                    class="icon"
-                  />
-                  <strong class="font-manrope">Testado em sala</strong>
-                  <span class="font-manrope"
-                    >com 31 alunos de escola pública, em maio de 2026</span
-                  >
-                </div>
-              </div>
+          <!-- Sem fade-up aqui de propósito: o mapa precisa estar completo
+               no primeiro desenho, e só depois a animação começa. -->
+          <div class="hero-right">
+            <div class="mapa-cartao">
+              <p class="selo-exemplo">Exemplo de mapa. Não é o plano de um aluno real.</p>
+              <p class="mapa-rotulo">Mapa de carreira</p>
+              <p class="mapa-area font-jakarta">Administração</p>
+              <ol class="mapa-etapas" id="mapa-exemplo">
+                <li class="etapa concluida">
+                  <span class="etapa-marca" aria-hidden="true">
+                    <svg width="14" height="14" fill="none" stroke="#10b981" stroke-width="3" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                  </span>
+                  <span class="etapa-trilho" aria-hidden="true"><span class="etapa-preenche"></span></span>
+                  <div class="etapa-texto">
+                    <p class="etapa-titulo">Cadastrar o currículo no CIEE para vagas de Jovem Aprendiz</p>
+                    <p class="etapa-prazo">Concluído em 28/11/2026</p>
+                    <span class="etapa-status">Concluído</span>
+                  </div>
+                </li>
+                <li class="etapa">
+                  <span class="etapa-marca" aria-hidden="true"></span>
+                  <span class="etapa-trilho" aria-hidden="true"><span class="etapa-preenche"></span></span>
+                  <div class="etapa-texto">
+                    <p class="etapa-titulo">Fazer o curso gratuito de Excel da Fundação Bradesco</p>
+                    <p class="etapa-prazo">Dezembro 2026</p>
+                    <span class="etapa-status">Pendente</span>
+                  </div>
+                </li>
+                <li class="etapa">
+                  <span class="etapa-marca" aria-hidden="true"></span>
+                  <span class="etapa-trilho" aria-hidden="true"><span class="etapa-preenche"></span></span>
+                  <div class="etapa-texto">
+                    <p class="etapa-titulo">Estudar para o Vestibulinho ETEC com as provas anteriores</p>
+                    <p class="etapa-prazo">Janeiro-Março 2027</p>
+                    <span class="etapa-status">Pendente</span>
+                  </div>
+                </li>
+                <li class="etapa">
+                  <span class="etapa-marca" aria-hidden="true"></span>
+                  <span class="etapa-trilho" aria-hidden="true"><span class="etapa-preenche"></span></span>
+                  <div class="etapa-texto">
+                    <p class="etapa-titulo">Inscrição Vestibulinho ETEC, Técnico em Administração</p>
+                    <p class="etapa-prazo">Abril-Maio 2027</p>
+                    <span class="etapa-status">Pendente</span>
+                  </div>
+                </li>
+                <li class="etapa">
+                  <span class="etapa-marca" aria-hidden="true"></span>
+                  <div class="etapa-texto">
+                    <p class="etapa-titulo">Inscrição ENEM 2027</p>
+                    <p class="etapa-prazo">Maio 2027</p>
+                    <span class="etapa-status">Pendente</span>
+                  </div>
+                </li>
+              </ol>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- COMO FUNCIONA -->
-    <section id="como-funciona">
-      <div class="how-bg-text font-jakarta">PROCESS</div>
-      <div class="container">
-        <div class="how-header">
-          <h2 class="section-title font-jakarta">Como funciona</h2>
-          <p class="section-subtitle font-manrope">
-            Três passos para sair com um plano.
-          </p>
-        </div>
-        <div class="steps-grid">
-          <div class="step-card fade-up fade-up-1">
-            <div class="step-num font-jakarta">01</div>
-            <div class="step-icon">
-              <img
-                src="assets/images/icons/icon2.png"
-                alt="Perguntas"
-                width="22"
-                height="22"
-              />
-            </div>
-            <h3 class="font-jakarta">Responda Perguntas</h3>
-            <p class="font-manrope">
-              São 22 perguntas sobre a sua situação, o que você gosta de fazer e o que você quer.
-            </p>
-          </div>
-
-          <div class="step-card fade-up fade-up-2">
-            <div class="step-num font-jakarta">02</div>
-            <div class="step-icon">
-              <img
-                src="assets/images/icons/icon3.png"
-                alt="Resultado"
-                width="22"
-                height="22"
-              />
-            </div>
-            <h3 class="font-jakarta">Receba seu resultado</h3>
-            <p class="font-manrope">
-              A IA lê as suas respostas e monta um plano para o seu caso.
-            </p>
-          </div>
-
-          <div class="step-card fade-up fade-up-3">
-            <div class="step-num font-jakarta">03</div>
-            <div class="step-icon">
-              <img
-                src="assets/images/icons/icon4.png"
-                alt="Mapa"
-                width="22"
-                height="22"
-              />
-            </div>
-            <h3 class="font-jakarta">Explore o seu mapa</h3>
-            <p class="font-manrope">
-              Tenha acesso a um roadmap detalhado com cursos, instituições e
-              carreiras que combinam com você.
-            </p>
           </div>
         </div>
       </div>
@@ -1190,8 +1044,7 @@
 
           <!-- Row 2, Col 2-3 (largo) -->
           <!-- Row 2, Col 2-3 (largo) -->
-<div class="benefit-card bg-image benefit-card-large-bottom fade-up fade-up-2">
-  <img class="card-bg" src="assets/images/Image1.png" alt="" />
+<div class="benefit-card benefit-card-large-bottom fade-up fade-up-2">
   <div class="b-icon">
     <img src="assets/images/icons/icon9.png" alt="" width="33 height="30" />
   </div>
@@ -1257,6 +1110,60 @@
       sections.forEach((s) => observer.observe(s));
 
  
+    </script>
+
+    <script>
+      // Mapa de exemplo do herói: o HTML já desenha o mapa completo.
+      // Depois do primeiro desenho, a linha percorre as etapas em cerca de
+      // 2,5 s e para. Com prefers-reduced-motion, nada se mexe.
+      (function () {
+        var lista = document.getElementById("mapa-exemplo");
+        if (!lista) return;
+        var semMovimento = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (semMovimento) return;
+
+        var DURACAO = 2.5; // segundos, a linha inteira
+
+        function iniciar() {
+          var etapas = lista.querySelectorAll(".etapa");
+          var total = 0;
+          etapas.forEach(function (etapa) {
+            var trilho = etapa.querySelector(".etapa-trilho");
+            if (trilho) total += trilho.offsetHeight;
+          });
+          if (!total) return;
+
+          // Cada trecho recebe uma fatia dos 2,5 s proporcional à altura,
+          // então a linha anda em velocidade constante e cada etapa acende
+          // no instante em que a linha chega na marca dela.
+          var tempo = 0;
+          etapas.forEach(function (etapa) {
+            etapa.style.setProperty("--chega", tempo.toFixed(3) + "s");
+            var trilho = etapa.querySelector(".etapa-trilho");
+            if (!trilho) return;
+            var dur = (trilho.offsetHeight / total) * DURACAO;
+            trilho.style.setProperty("--atraso", tempo.toFixed(3) + "s");
+            trilho.style.setProperty("--dur", dur.toFixed(3) + "s");
+            tempo += dur;
+          });
+          lista.classList.add("animar");
+        }
+
+        // Espera as fontes, para medir as alturas definitivas, e dois
+        // quadros, para garantir que o mapa completo já foi desenhado.
+        function depoisDoDesenho() {
+          var fontes = document.fonts && document.fonts.ready
+            ? document.fonts.ready : Promise.resolve();
+          fontes.then(function () {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(iniciar);
+            });
+          });
+        }
+        if (document.readyState === "complete") depoisDoDesenho();
+        else window.addEventListener("load", depoisDoDesenho);
+      })();
     </script>
 
     <script src="js/footer.js"></script>
