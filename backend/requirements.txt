@@ -7,3 +7,6 @@ aiomysql==0.2.0
 PyMySQL==1.1.1
 cryptography==42.0.5
 bcrypt==4.3.0
+# Dependência do fastapi, travada aqui porque ele pede só >=1.44.0. A 1.46.0
+# mudou o módulo de logs e o fastapi 0.165.0 responde 500 em toda requisição.
+opentelemetry-api==1.45.3
