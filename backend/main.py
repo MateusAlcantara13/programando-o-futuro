@@ -144,6 +144,11 @@ def _segundos_positivos(nome: str, padrao: str) -> float:
 # vaga do semáforo por cerca de 3 x IA_TIMEOUT_S mais as esperas (~15 min
 # com 300 s), enquanto os outros alunos esperam na fila.
 IA_TIMEOUT_S        = _segundos_positivos("IA_TIMEOUT_S", "300")
+# Timeout de leitura da chamada de lista (/api/vagas). Era 60 s fixo, para
+# uma chamada que levava ~20 s sem raciocínio. Com raciocínio ligado, 60 s
+# cortaria a chamada antes do teto de MAX_TOKENS_LISTA. A lista não tem retry:
+# o estouro é uma chamada perdida e um erro na tela do aluno.
+IA_TIMEOUT_LISTA_S  = _segundos_positivos("IA_TIMEOUT_LISTA_S", "240")
 # TLS do banco é obrigatório por padrão: sem DB_SSL_DISABLED=true explícito,
 # o comportamento é o de sempre exigir TLS. Esquecer de configurar quebra a
 # conexão em vez de conectar sem TLS silenciosamente.
@@ -860,7 +865,13 @@ async def _enviar_para_ia(prompt: str, max_tokens: int, timeout: float, tipo: st
         )
 
 
-MAX_TOKENS_PLANO = 8192
+# Teto de tokens de saída por chamada. Com raciocínio adaptativo (padrão do
+# claude-sonnet-5-5), os tokens de raciocínio saem do mesmo orçamento que o
+# texto da resposta. O teto existe para conter uma resposta descontrolada, não
+# para economizar: o que se paga é o que o modelo gera, não o teto. Os números
+# e a conta estão no backend/.env.example.
+MAX_TOKENS_PLANO = _inteiro_positivo("MAX_TOKENS_PLANO", "64000")
+MAX_TOKENS_LISTA = _inteiro_positivo("MAX_TOKENS_LISTA", "16000")
 
 
 class RespostaTruncada(RuntimeError):
@@ -1925,7 +1936,7 @@ async def chamar_ia_lista(prompt: str) -> list:
     async with sem:
         espera = time.monotonic() - t_inicio_espera
         logger.info(f"IA lista evento=fila_entrada espera={espera:.1f}s")
-        resp = await _enviar_para_ia(prompt, max_tokens=2000, timeout=60.0, tipo="lista")
+        resp = await _enviar_para_ia(prompt, max_tokens=MAX_TOKENS_LISTA, timeout=IA_TIMEOUT_LISTA_S, tipo="lista")
     if resp.status_code != 200:
         raise RuntimeError(f"Erro da IA: {resp.status_code}")
     texto = "".join(b.get("text", "") for b in resp.json().get("content", [])).strip()
