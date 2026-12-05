@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu Currículo — Programando o Futuro</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/fonts.css" />
+  <link rel="stylesheet" href="../styles/sidebar.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    .navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 1rem 0; background: rgba(6,11,20,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .navbar .container { display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+    .nav-logo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1rem; color: #f0f6ff; }
+    .nav-links { display: flex; gap: 2.2rem; list-style: none; }
+    .nav-links a { font-family: 'Manrope', sans-serif; font-size: 0.88rem; color: rgba(255,255,255,0.55); position: relative; }
+    .nav-links a.active { color: #f0f6ff; }
+    .nav-links a.active::after { content: ''; position: absolute; bottom: -4px; left: 0; right: 0; height: 2px; background: #2563eb; border-radius: 2px; }
+    .nav-links a:hover { color: #f0f6ff; }
+    .btn-hamburger { display: none; background: none; border: none; color: #f0f6ff; cursor: pointer; align-items: center; }
+    main { max-width: 760px; margin: 0 auto; padding: 110px 1.5rem 5rem; }
+
+    .rotulo { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.68rem; font-weight: 700; color: #3b82f6; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.6rem; }
+    .titulo { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 900; color: #f0f6ff; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.8rem; }
+    .texto { font-family: 'Manrope', sans-serif; font-size: 0.95rem; color: rgba(255,255,255,0.6); line-height: 1.7; }
+    .cartao { background: #0d1424; border: 1px solid rgba(255,255,255,0.07); border-radius: 18px; padding: 1.8rem; }
+    .estado { display: none; }
+    .estado.ativo { display: block; }
+
+    .btn { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem; font-weight: 700; border-radius: 12px; padding: 0.85rem 1.4rem; cursor: pointer; border: 1px solid transparent; }
+    .btn-primario { background: #2563eb; color: #fff; }
+    .btn-primario:hover { background: #3b82f6; }
+    .btn-primario:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secundario { background: transparent; color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.15); }
+    .btn-secundario:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
+    .btn-texto { background: none; border: none; color: rgba(255,255,255,0.5); font-family: 'Manrope', sans-serif; font-size: 0.88rem; cursor: pointer; padding: 0.85rem 0.6rem; text-decoration: underline; }
+    .btn-texto:hover { color: #fff; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 1.6rem; }
+    .acoes .empurra { margin-left: auto; }
+
+    /* CONVERSA */
+    .progresso { height: 6px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; margin-bottom: 0.6rem; }
+    .progresso-barra { height: 100%; width: 0; background: #2563eb; border-radius: 999px; transition: width 0.3s; }
+    .progresso-texto { font-family: 'Manrope', sans-serif; font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-bottom: 1.6rem; }
+    .pergunta { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.3rem, 3.5vw, 1.7rem); font-weight: 800; color: #f0f6ff; line-height: 1.3; margin-bottom: 1rem; }
+    .exemplos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .exemplos-rotulo { width: 100%; font-family: 'Manrope', sans-serif; font-size: 0.78rem; color: rgba(255,255,255,0.4); }
+    .exemplo { font-family: 'Manrope', sans-serif; font-size: 0.8rem; color: #93c5fd; background: rgba(37,99,235,0.1); border: 1px solid rgba(37,99,235,0.2); border-radius: 999px; padding: 0.3rem 0.8rem; }
+    textarea.resposta { width: 100%; min-height: 140px; resize: vertical; padding: 0.9rem 1rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: #f0f6ff; font-family: 'Manrope', sans-serif; font-size: 0.95rem; line-height: 1.6; }
+    textarea.resposta:focus { outline: none; border-color: rgba(37,99,235,0.6); }
+    .contador { font-family: 'Manrope', sans-serif; font-size: 0.72rem; color: rgba(255,255,255,0.3); text-align: right; margin-top: 0.3rem; }
+    .areas { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+    .area-opcao { text-align: left; font-family: 'Manrope', sans-serif; font-size: 0.92rem; color: #f0f6ff; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.85rem 1rem; cursor: pointer; }
+    .area-opcao:hover, .area-opcao.escolhida { border-color: #2563eb; background: rgba(37,99,235,0.12); }
+    .area-destaque { color: #60a5fa; }
+
+    /* REVISÃO */
+    .revisao-item { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0.9rem 0; display: flex; gap: 1rem; align-items: flex-start; }
+    .revisao-item:last-child { border-bottom: none; }
+    .revisao-texto { flex: 1; min-width: 0; }
+    .revisao-pergunta { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 700; color: rgba(255,255,255,0.45); margin-bottom: 0.2rem; }
+    .revisao-resposta { font-family: 'Manrope', sans-serif; font-size: 0.9rem; color: #f0f6ff; white-space: pre-wrap; word-break: break-word; }
+    .revisao-resposta.pulada { color: rgba(255,255,255,0.3); font-style: italic; }
+    .aviso { font-family: 'Manrope', sans-serif; font-size: 0.85rem; color: #fcd34d; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-radius: 12px; padding: 0.8rem 1rem; margin-top: 1.2rem; }
+    .erro { font-family: 'Manrope', sans-serif; font-size: 0.85rem; color: #fca5a5; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 12px; padding: 0.8rem 1rem; margin-top: 1.2rem; display: none; }
+
+    /* ESPERA */
+    .espera { text-align: center; padding: 3rem 1rem; }
+    .loader-ring { width: 56px; height: 56px; border: 4px solid rgba(37,99,235,0.2); border-top-color: #2563eb; border-radius: 50%; margin: 0 auto 1.6rem; animation: girar 1s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+
+    /* RESULTADO */
+    .cv-folha { background: #fff; color: #111827; border-radius: 12px; padding: 2.4rem 2.2rem; font-family: 'Manrope', sans-serif; line-height: 1.55; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+    .cv-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.8rem; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }
+    .cv-contato { font-size: 0.9rem; color: #374151; margin-top: 0.3rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
+    .cv-telefone input { font: inherit; color: #111827; border: none; border-bottom: 1px dashed #9ca3af; padding: 0.1rem 0.2rem; width: 13rem; background: transparent; }
+    .cv-telefone input:focus { outline: none; border-bottom-color: #2563eb; }
+    .cv-secao { margin-top: 1.5rem; }
+    .cv-secao h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.82rem; font-weight: 800; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.3rem; margin-bottom: 0.7rem; }
+    .cv-item { margin-bottom: 0.8rem; }
+    .cv-item-titulo { font-weight: 700; color: #111827; }
+    .cv-item-sub { font-size: 0.85rem; color: #6b7280; }
+    .cv-item p { font-size: 0.92rem; color: #374151; }
+    .cv-lista { padding-left: 1.1rem; font-size: 0.92rem; color: #374151; }
+    .cv-tags { font-size: 0.85rem; color: #4b5563; margin-top: 0.2rem; }
+    .nota-telefone { font-family: 'Manrope', sans-serif; font-size: 0.8rem; color: rgba(255,255,255,0.45); margin-top: 0.8rem; }
+    .bloco-aluno { margin-top: 2.5rem; }
+    .bloco-aluno h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.25rem; font-weight: 800; color: #f0f6ff; margin-bottom: 0.4rem; }
+    .bloco-aluno .texto { margin-bottom: 1rem; }
+    .lacuna, .passo { background: #0d1424; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 1.1rem 1.2rem; margin-bottom: 0.8rem; }
+    .lacuna h3, .passo h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1rem; font-weight: 700; color: #f0f6ff; margin-bottom: 0.3rem; }
+    .lacuna p, .passo p { font-family: 'Manrope', sans-serif; font-size: 0.9rem; color: rgba(255,255,255,0.6); line-height: 1.6; }
+    .passo-topo { display: flex; gap: 0.8rem; align-items: baseline; }
+    .passo-num { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 900; color: #3b82f6; }
+    .passo-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+    .selo { font-family: 'Manrope', sans-serif; font-size: 0.72rem; font-weight: 600; border-radius: 999px; padding: 0.2rem 0.7rem; border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.6); }
+    .selo-gratuito { color: #34d399; border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
+    .selo-pago { color: #fbbf24; border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.08); }
+
+    /* RODAPÉ: mesmo estilo de oportunidades.html (o partial não traz CSS próprio) */
+    footer { background: rgba(13,20,36,0.95); border-top: 1px solid rgba(255,255,255,0.05); padding: 2rem 0; margin-top: 2rem; }
+    .footer-inner { max-width: 1200px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .footer-logo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 0.95rem; color: #f0f6ff; }
+    .footer-copy { font-family: 'Manrope', sans-serif; font-size: 0.72rem; color: rgba(255,255,255,0.25); margin-top: 0.2rem; }
+    .footer-links { display: flex; gap: 2rem; list-style: none; }
+    .footer-links a { font-family: 'Manrope', sans-serif; font-size: 0.8rem; color: rgba(255,255,255,0.3); text-decoration: none; }
+    .footer-links a:hover { color: rgba(255,255,255,0.6); }
+    .footer-socials a { color: rgba(255,255,255,0.3); }
+
+    @media (max-width: 600px) {
+      .nav-links { display: none; }
+      .btn-hamburger { display: flex; }
+      .navbar .container { padding: 0 1.2rem; }
+      .cv-folha { padding: 1.6rem 1.2rem; }
+      .acoes .empurra { margin-left: 0; }
+    }
+
+    /* IMPRESSÃO: só a folha do currículo sai no papel. Lacunas e caminho
+       falam com o aluno e não fazem parte do documento. */
+    @media print {
+      @page { margin: 1.6cm; }
+      body { background: #fff !important; }
+      .navbar, .nao-imprime, #pfBotaoSair, #footer-placeholder, .sidebar, .sidebar-overlay { display: none !important; }
+      main { padding: 0; max-width: none; }
+      .cv-folha { box-shadow: none; border-radius: 0; padding: 0; }
+      .cv-telefone input { border: none; width: auto; }
+      .cv-telefone.vazio { display: none; }
+      .cv-secao { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar" id="navbar">
+    <div class="container">
+      <a href="inicial_mapa_feito.html" class="nav-logo font-jakarta">Programando o Futuro</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="inicial_mapa_feito.html" class="font-manrope">Início</a></li>
+          <li><a href="mapa_carreira.html" class="font-manrope">Mapa de Carreira</a></li>
+          <li><a href="historico.html" class="font-manrope">Histórico</a></li>
+          <li><a href="oportunidades.html" class="font-manrope">Oportunidades</a></li>
+          <li><a href="curriculo.html" class="active font-manrope">Currículo</a></li>
+        </ul>
+      </nav>
+      <button class="btn-hamburger" onclick="openSidebar()" aria-label="Abrir menu">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CARREGANDO -->
+    <section class="estado ativo" id="estadoCarregando">
+      <div class="espera"><div class="loader-ring"></div><p class="texto">Carregando...</p></div>
+    </section>
+
+    <!-- AVISO (sem plano, indisponível) -->
+    <section class="estado" id="estadoAviso">
+      <div class="rotulo">Meu currículo</div>
+      <h1 class="titulo" id="avisoTitulo"></h1>
+      <p class="texto" id="avisoTexto"></p>
+      <div class="acoes"><a class="btn btn-primario" id="avisoLink" href="inicial_mapa_feito.html">Voltar ao início</a></div>
+    </section>
+
+    <!-- APRESENTAÇÃO -->
+    <section class="estado" id="estadoInicio">
+      <div class="rotulo">Meu primeiro currículo</div>
+      <h1 class="titulo">O que você já faz conta. Vamos colocar isso no papel.</h1>
+      <p class="texto">Ajudar em casa, fazer bico, consertar o celular de alguém, organizar um campeonato: tudo isso mostra o que você sabe fazer. Responda algumas perguntas curtas e o sistema monta um currículo com o que você contou, sem inventar nada.</p>
+      <p class="texto" style="margin-top:0.8rem">São 11 perguntas. Pode pular qualquer uma. O que você já respondeu no teste não é perguntado de novo.</p>
+      <div class="acoes"><button class="btn btn-primario" type="button" id="btnComecar">Começar</button></div>
+    </section>
+
+    <!-- CONVERSA -->
+    <section class="estado" id="estadoConversa">
+      <div class="progresso"><div class="progresso-barra" id="progressoBarra"></div></div>
+      <div class="progresso-texto" id="progressoTexto"></div>
+      <div class="cartao">
+        <h1 class="pergunta" id="perguntaTexto"></h1>
+        <div id="perguntaCorpo"></div>
+      </div>
+      <div class="acoes">
+        <button class="btn btn-secundario" type="button" id="btnVoltar">Voltar</button>
+        <button class="btn-texto" type="button" id="btnPular">Pular esta</button>
+        <button class="btn btn-primario empurra" type="button" id="btnContinuar">Continuar</button>
+      </div>
+    </section>
+
+    <!-- REVISÃO -->
+    <section class="estado" id="estadoRevisao">
+      <div class="rotulo">Confira antes de gerar</div>
+      <h1 class="titulo">Suas respostas</h1>
+      <p class="texto">O currículo vai ser montado só com o que está aqui. Toque em "mudar" para corrigir alguma resposta.</p>
+      <div class="cartao" style="margin-top:1.2rem" id="revisaoLista"></div>
+      <div class="aviso" id="avisoSubstituir" style="display:none">Gerar de novo apaga o currículo que você já tem e monta outro com estas respostas.</div>
+      <div class="erro" id="erroGerar" role="alert"></div>
+      <div class="acoes">
+        <button class="btn btn-secundario" type="button" id="btnRevisaoVoltar">Voltar</button>
+        <button class="btn btn-primario empurra" type="button" id="btnGerar">Gerar meu currículo</button>
+      </div>
+    </section>
+
+    <!-- ESPERA -->
+    <section class="estado" id="estadoEspera">
+      <div class="espera">
+        <div class="loader-ring" id="esperaAnel"></div>
+        <h1 class="titulo" id="esperaTitulo" style="font-size:1.5rem">Montando seu currículo</h1>
+        <p class="texto" id="esperaTexto">Isso costuma levar entre um e dois minutos. Pode deixar esta página aberta.</p>
+        <div class="acoes" style="justify-content:center" id="esperaAcoes"></div>
+      </div>
+    </section>
+
+    <!-- ERRO DA GERAÇÃO -->
+    <section class="estado" id="estadoErro">
+      <div class="rotulo">Meu currículo</div>
+      <h1 class="titulo">Não deu para montar o seu currículo agora</h1>
+      <p class="texto" id="erroTexto"></p>
+      <div class="acoes" id="erroAcoes"></div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section class="estado" id="estadoResultado">
+      <div class="nao-imprime">
+        <div class="rotulo">Meu currículo</div>
+        <h1 class="titulo">Seu currículo está pronto</h1>
+        <p class="texto">Confira cada linha. Se algo não for verdade, refaça a conversa: o currículo vai para uma vaga, e quem responde por ele é você.</p>
+        <div class="acoes" style="margin-bottom:1.6rem">
+          <button class="btn btn-primario" type="button" id="btnImprimir">Imprimir ou salvar em PDF</button>
+          <button class="btn btn-secundario" type="button" id="btnRefazer">Refazer a conversa</button>
+        </div>
+      </div>
+
+      <article class="cv-folha" id="cvFolha">
+        <div class="cv-nome" id="cvNome"></div>
+        <div class="cv-contato">
+          <span id="cvCidade"></span>
+          <label class="cv-telefone vazio" id="cvTelefoneRotulo">Telefone:
+            <input type="tel" id="cvTelefone" placeholder="preencha para imprimir" autocomplete="off" maxlength="30" />
+          </label>
+        </div>
+        <div id="cvCorpo"></div>
+      </article>
+      <p class="nota-telefone nao-imprime">O telefone não fica salvo no sistema. Preencha aqui na hora de imprimir.</p>
+
+      <div class="bloco-aluno nao-imprime" id="blocoLacunas">
+        <h2>O que ainda falta para a sua área</h2>
+        <p class="texto">Isto é para você, não vai no currículo.</p>
+        <div id="listaLacunas"></div>
+      </div>
+      <div class="bloco-aluno nao-imprime" id="blocoCaminho">
+        <h2>Seu caminho para cobrir o que falta</h2>
+        <div id="listaCaminho"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-placeholder" class="nao-imprime"></div>
+
+  <script src="../js/api.js"></script>
+  <script>const paginaProtegida = protegerPagina({ precisaMapaFeito: true });</script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/footer.js"></script>
+  <script>
+    // ── Estado da página ─────────────────────────────────────
+    // As respostas ficam SÓ nesta variável, na memória da página. Nunca em
+    // sessionStorage nem localStorage: o computador da escola é
+    // compartilhado (decisão 10 de 04/12/2026). Elas existem para o aluno
+    // reenviar sem redigitar se a geração falhar ou se quiser gerar de novo,
+    // porque gerar de novo zera o resultado anterior no servidor (decisão 7).
+    // Atualizar ou fechar a página apaga tudo, de propósito.
+    let respostas = {};
+    let conversa = null;        // { areaPrincipal, areasSecundarias, perguntas, maxCaracteres }
+    let indice = 0;
+    let jaTemCurriculo = false;
+    let gerando = false;
+
+    function mostrar(id) {
+      document.querySelectorAll('.estado').forEach((el) => el.classList.toggle('ativo', el.id === id));
+      window.scrollTo(0, 0);
+    }
+
+    function el(tag, classe, texto) {
+      const e = document.createElement(tag);
+      if (classe) e.className = classe;
+      if (texto !== undefined && texto !== null) e.textContent = String(texto);
+      return e;
+    }
+
+    function codigoDoErro(erro) {
+      return erro?.detail?.codigo || null;
+    }
+
+    function mostrarAviso(titulo, texto, link) {
+      document.getElementById('avisoTitulo').textContent = titulo;
+      document.getElementById('avisoTexto').textContent = texto;
+      const a = document.getElementById('avisoLink');
+      a.href = link?.href || 'inicial_mapa_feito.html';
+      a.textContent = link?.texto || 'Voltar ao início';
+      mostrar('estadoAviso');
+    }
+
+    function avisarIndisponivel() {
+      mostrarAviso('O currículo está fora do ar agora',
+        'O resto do sistema continua funcionando. Tente de novo mais tarde.');
+    }
+
+    // ── Carga ────────────────────────────────────────────────
+    async function iniciar() {
+      const usuario = await paginaProtegida;
+      if (!usuario) return;
+      try {
+        const atual = await curriculoApi.obter();
+        jaTemCurriculo = true;
+        if (atual.status === 'concluido' && atual.resultado) return mostrarResultado(atual.resultado);
+        if (atual.status === 'processando') return esperar(atual.jobId);
+        return mostrarErro(atual.erro);
+      } catch (erro) {
+        if (erro?.status === 503) return avisarIndisponivel();
+        if (erro?.status === 404) return abrirConversa(false);
+        return mostrarAviso('Não deu para abrir o currículo', 'Verifique a internet e atualize a página.');
+      }
+    }
+
+    async function abrirConversa(comecarDireto) {
+      try {
+        if (!conversa) conversa = await curriculoApi.conversa();
+      } catch (erro) {
+        if (erro?.status === 503) return avisarIndisponivel();
+        if (codigoDoErro(erro) === 'PERFIL_NAO_GERADO') {
+          return mostrarAviso('Primeiro, o seu plano',
+            'O currículo é montado a partir da área do seu plano de carreira. Faça o teste para gerar o plano e depois volte aqui.',
+            { href: 'inicial_mapa_feito.html', texto: 'Ir para o início' });
+        }
+        return mostrarAviso('Não deu para abrir a conversa', 'Verifique a internet e atualize a página.');
+      }
+      if (comecarDireto) {
+        indice = 0;
+        mostrar('estadoConversa');
+        mostrarPergunta();
+      } else {
+        mostrar('estadoInicio');
+      }
+    }
+
+    // ── Conversa ─────────────────────────────────────────────
+    function textoDaPergunta(p) {
+      return p.id === 'c0' ? '' : p.texto;
+    }
+
+    function mostrarPergunta() {
+      const p = conversa.perguntas[indice];
+      const total = conversa.perguntas.length;
+      document.getElementById('progressoBarra').style.width = `${Math.round((indice / total) * 100)}%`;
+      document.getElementById('progressoTexto').textContent = `Pergunta ${indice + 1} de ${total}`;
+
+      const titulo = document.getElementById('perguntaTexto');
+      const corpo = document.getElementById('perguntaCorpo');
+      corpo.innerHTML = '';
+      titulo.textContent = '';
+
+      const btnPular = document.getElementById('btnPular');
+      const btnContinuar = document.getElementById('btnContinuar');
+      document.getElementById('btnVoltar').style.visibility = indice === 0 ? 'hidden' : 'visible';
+
+      if (p.tipo === 'area') {
+        // c0 é obrigatória: sem área, o currículo não tem para onde apontar.
+        btnPular.style.display = 'none';
+        titulo.append('Vamos montar pensando em: ', el('span', 'area-destaque', conversa.areaPrincipal), '. Está certo?');
+        const lista = el('div', 'areas');
+        const opcoes = [{ valor: 'sim', texto: `Sim, ${conversa.areaPrincipal}` },
+                        ...conversa.areasSecundarias.map((a) => ({ valor: a, texto: `Prefiro ${a}` }))];
+        opcoes.forEach((op) => {
+          const b = el('button', 'area-opcao', op.texto);
+          b.type = 'button';
+          if (respostas.c0 === op.valor) b.classList.add('escolhida');
+          b.addEventListener('click', () => {
+            respostas.c0 = op.valor;
+            lista.querySelectorAll('.area-opcao').forEach((x) => x.classList.remove('escolhida'));
+            b.classList.add('escolhida');
+            btnContinuar.disabled = false;
+          });
+          lista.appendChild(b);
+        });
+        corpo.appendChild(lista);
+        btnContinuar.disabled = !respostas.c0;
+        return;
+      }
+
+      btnPular.style.display = '';
+      btnContinuar.disabled = false;
+      titulo.textContent = textoDaPergunta(p);
+      if (p.exemplos?.length) {
+        const ex = el('div', 'exemplos');
+        ex.appendChild(el('span', 'exemplos-rotulo', 'Por exemplo:'));
+        p.exemplos.forEach((t) => ex.appendChild(el('span', 'exemplo', t)));
+        corpo.appendChild(ex);
+      }
+      const campo = el('textarea', 'resposta');
+      campo.id = 'campoResposta';
+      campo.maxLength = conversa.maxCaracteres || 800;
+      campo.placeholder = 'Escreva do seu jeito. Se não tiver nada para contar, é só pular.';
+      campo.setAttribute('aria-labelledby', 'perguntaTexto');
+      campo.value = respostas[p.id] || '';
+      const contador = el('div', 'contador');
+      const atualizarContador = () => { contador.textContent = `${campo.value.length}/${campo.maxLength}`; };
+      campo.addEventListener('input', atualizarContador);
+      atualizarContador();
+      corpo.append(campo, contador);
+      campo.focus();
+    }
+
+    function guardarRespostaAtual() {
+      const p = conversa.perguntas[indice];
+      if (p.tipo === 'area') return;
+      const campo = document.getElementById('campoResposta');
+      const valor = (campo?.value || '').trim();
+      if (valor) respostas[p.id] = valor; else delete respostas[p.id];
+    }
+
+    function avancar() {
+      if (indice < conversa.perguntas.length - 1) {
+        indice++;
+        mostrarPergunta();
+      } else {
+        mostrarRevisao();
+      }
+    }
+
+    document.getElementById('btnComecar').addEventListener('click', () => { indice = 0; mostrar('estadoConversa'); mostrarPergunta(); });
+    document.getElementById('btnContinuar').addEventListener('click', () => { guardarRespostaAtual(); avancar(); });
+    document.getElementById('btnPular').addEventListener('click', () => {
+      delete respostas[conversa.perguntas[indice].id];
+      avancar();
+    });
+    document.getElementById('btnVoltar').addEventListener('click', () => {
+      guardarRespostaAtual();
+      if (indice > 0) { indice--; mostrarPergunta(); }
+    });
+
+    // ── Revisão ──────────────────────────────────────────────
+    function mostrarRevisao() {
+      const lista = document.getElementById('revisaoLista');
+      lista.innerHTML = '';
+      conversa.perguntas.forEach((p, i) => {
+        const item = el('div', 'revisao-item');
+        const texto = el('div', 'revisao-texto');
+        const enunciado = p.tipo === 'area' ? 'Área do currículo' : p.texto;
+        texto.appendChild(el('div', 'revisao-pergunta', enunciado));
+        let resposta = respostas[p.id];
+        if (p.tipo === 'area') resposta = resposta === 'sim' ? conversa.areaPrincipal : resposta;
+        const r = el('div', 'revisao-resposta' + (resposta ? '' : ' pulada'), resposta || 'Pulada');
+        texto.appendChild(r);
+        const mudar = el('button', 'btn-texto', 'mudar');
+        mudar.type = 'button';
+        mudar.addEventListener('click', () => { indice = i; mostrar('estadoConversa'); mostrarPergunta(); });
+        item.append(texto, mudar);
+        lista.appendChild(item);
+      });
+      document.getElementById('avisoSubstituir').style.display = jaTemCurriculo ? 'block' : 'none';
+      document.getElementById('erroGerar').style.display = 'none';
+      document.getElementById('btnGerar').disabled = false;
+      mostrar('estadoRevisao');
+    }
+
+    document.getElementById('btnRevisaoVoltar').addEventListener('click', () => {
+      indice = conversa.perguntas.length - 1;
+      mostrar('estadoConversa');
+      mostrarPergunta();
+    });
+
+    async function gerar() {
+      if (gerando) return;
+      gerando = true;
+      const botao = document.getElementById('btnGerar');
+      const caixaErro = document.getElementById('erroGerar');
+      botao.disabled = true;
+      caixaErro.style.display = 'none';
+      try {
+        const { jobId } = await curriculoApi.gerar({ ...respostas });
+        jaTemCurriculo = true;
+        esperar(jobId);
+      } catch (erro) {
+        const codigo = codigoDoErro(erro);
+        if (codigo === 'CURRICULO_EM_GERACAO' && erro.detail.jobId) return esperar(erro.detail.jobId);
+        if (erro?.status === 503) return avisarIndisponivel();
+        caixaErro.textContent = codigo === 'RESPOSTA_INVALIDA'
+          ? 'Alguma resposta não foi aceita. Confira a área escolhida na primeira pergunta e tente de novo.'
+          : 'Não deu para enviar agora. Verifique a internet e tente de novo. Suas respostas continuam aqui.';
+        caixaErro.style.display = 'block';
+        botao.disabled = false;
+      } finally {
+        gerando = false;
+      }
+    }
+    document.getElementById('btnGerar').addEventListener('click', gerar);
+
+    // ── Espera ───────────────────────────────────────────────
+    // Mesmo padrão de pages/resultado.html (commit 496b5f6), contado no
+    // relógio e não em número de consultas:
+    // - ESPERA_NORMAL_MS: passou disso, a tela avisa que está demorando, mas
+    //   continua esperando;
+    // - ESPERA_MAXIMA_MS: uma tentativa inteira no servidor,
+    //   IA_CONNECT_TIMEOUT_S (15 s) + IA_TIMEOUT_S (300 s) = 315 s, mais folga.
+    //   O currículo usa o mesmo IA_TIMEOUT_S do plano. Se ele mudar no
+    //   backend, este número muda junto.
+    // Mesmo passado o máximo, o servidor pode ainda concluir (ele tenta de
+    // novo), então a tela não diz que falhou: pede para atualizar.
+    const INTERVALO_STATUS_MS = 1500;
+    const ESPERA_NORMAL_MS = 120 * 1000;
+    const ESPERA_MAXIMA_MS = 360 * 1000;
+
+    async function esperar(jobId) {
+      mostrar('estadoEspera');
+      document.getElementById('esperaAnel').style.display = '';
+      document.getElementById('esperaTitulo').textContent = 'Montando seu currículo';
+      document.getElementById('esperaTexto').textContent =
+        'Isso costuma levar entre um e dois minutos. Pode deixar esta página aberta.';
+      document.getElementById('esperaAcoes').innerHTML = '';
+
+      const inicio = Date.now();
+      let avisou = false;
+      let falhasSeguidas = 0;
+      while (Date.now() - inicio < ESPERA_MAXIMA_MS) {
+        try {
+          const data = await curriculoApi.status(jobId);
+          falhasSeguidas = 0;
+          if (data.status === 'concluido') {
+            const atual = await curriculoApi.obter();
+            if (atual.resultado) return mostrarResultado(atual.resultado);
+            return mostrarErro(atual.erro);
+          }
+          if (data.status === 'erro') return mostrarErro(data.erro);
+        } catch (erro) {
+          // Uma consulta perdida não derruba a espera; várias seguidas, sim.
+          if (++falhasSeguidas >= 5) break;
+        }
+        if (!avisou && Date.now() - inicio >= ESPERA_NORMAL_MS) {
+          document.getElementById('esperaTitulo').textContent = 'Está demorando mais que o normal';
+          document.getElementById('esperaTexto').textContent =
+            'Seu currículo ainda está sendo montado e o sistema continua tentando. Pode deixar esta página aberta.';
+          avisou = true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, INTERVALO_STATUS_MS));
+      }
+
+      document.getElementById('esperaAnel').style.display = 'none';
+      document.getElementById('esperaTitulo').textContent = 'Seu currículo pode já estar pronto';
+      document.getElementById('esperaTexto').textContent =
+        'A geração passou do tempo esperado, mas pode ter terminado. Atualize a página para ver.';
+      const botao = el('button', 'btn btn-primario', 'Atualizar a página');
+      botao.type = 'button';
+      botao.addEventListener('click', () => window.location.reload());
+      document.getElementById('esperaAcoes').appendChild(botao);
+    }
+
+    // ── Erro da geração ──────────────────────────────────────
+    function mostrarErro(mensagem) {
+      const temRespostas = Object.keys(respostas).length > 0;
+      const pedeRefazer = /refaça a conversa/i.test(mensagem || '');
+      let texto = 'Às vezes o serviço de inteligência artificial fica sobrecarregado.';
+      if (pedeRefazer && !temRespostas) {
+        texto = 'As respostas da conversa não ficam guardadas depois de um tempo, por segurança. É preciso responder de novo.';
+      } else if (temRespostas) {
+        texto += ' Suas respostas continuam aqui: dá para tentar de novo sem digitar tudo outra vez.';
+      } else {
+        texto += ' Responda a conversa de novo para gerar o currículo.';
+      }
+      document.getElementById('erroTexto').textContent = texto;
+      const acoes = document.getElementById('erroAcoes');
+      acoes.innerHTML = '';
+      if (temRespostas) {
+        const tentar = el('button', 'btn btn-primario', 'Tentar de novo');
+        tentar.type = 'button';
+        tentar.addEventListener('click', async () => {
+          // A revisão precisa das perguntas. Elas já estão carregadas no fluxo
+          // normal; se não estiverem, busca antes de mostrar.
+          if (!conversa) {
+            try { conversa = await curriculoApi.conversa(); } catch (e) { return abrirConversa(true); }
+          }
+          mostrarRevisao();
+        });
+        acoes.appendChild(tentar);
+      }
+      const refazer = el('button', temRespostas ? 'btn btn-secundario' : 'btn btn-primario', 'Responder a conversa');
+      refazer.type = 'button';
+      refazer.addEventListener('click', () => abrirConversa(true));
+      acoes.appendChild(refazer);
+      mostrar('estadoErro');
+    }
+
+    // ── Resultado ────────────────────────────────────────────
+    function secao(titulo) {
+      const s = el('section', 'cv-secao');
+      s.appendChild(el('h2', null, titulo));
+      return s;
+    }
+
+    function mostrarResultado(r) {
+      const cv = r.curriculo || {};
+      document.getElementById('cvNome').textContent = cv.nome || '';
+      document.getElementById('cvCidade').textContent = cv.cidade || '';
+      const corpo = document.getElementById('cvCorpo');
+      corpo.innerHTML = '';
+
+      if (cv.objetivo?.texto) {
+        const s = secao('Objetivo');
+        s.appendChild(el('p', null, cv.objetivo.texto));
+        corpo.appendChild(s);
+      }
+      if (cv.experiencias?.length) {
+        const s = secao('Experiências');
+        cv.experiencias.forEach((x) => {
+          const item = el('div', 'cv-item');
+          item.appendChild(el('div', 'cv-item-titulo', x.titulo));
+          if (x.periodo) item.appendChild(el('div', 'cv-item-sub', x.periodo));
+          item.appendChild(el('p', null, x.descricao));
+          if (x.competencias?.length) item.appendChild(el('div', 'cv-tags', x.competencias.join(' · ')));
+          s.appendChild(item);
+        });
+        corpo.appendChild(s);
+      }
+      if (cv.formacao?.length) {
+        const s = secao('Formação');
+        cv.formacao.forEach((f) => {
+          const item = el('div', 'cv-item');
+          item.appendChild(el('div', 'cv-item-titulo', f.curso));
+          const sub = [f.instituicao, f.situacao].filter(Boolean).join(' · ');
+          if (sub) item.appendChild(el('div', 'cv-item-sub', sub));
+          s.appendChild(item);
+        });
+        corpo.appendChild(s);
+      }
+      if (cv.cursosLivres?.length) {
+        const s = secao('Cursos e aprendizado');
+        const ul = el('ul', 'cv-lista');
+        cv.cursosLivres.forEach((c) => ul.appendChild(el('li', null, c.nome)));
+        s.appendChild(ul);
+        corpo.appendChild(s);
+      }
+      if (cv.habilidades?.length) {
+        const s = secao('Habilidades');
+        const ul = el('ul', 'cv-lista');
+        cv.habilidades.forEach((h) => ul.appendChild(el('li', null, h.nome)));
+        s.appendChild(ul);
+        corpo.appendChild(s);
+      }
+      if (cv.disponibilidade?.texto) {
+        const s = secao('Disponibilidade');
+        s.appendChild(el('p', null, cv.disponibilidade.texto));
+        corpo.appendChild(s);
+      }
+
+      const lacunas = document.getElementById('listaLacunas');
+      lacunas.innerHTML = '';
+      (r.lacunas || []).forEach((l) => {
+        const c = el('div', 'lacuna');
+        c.append(el('h3', null, l.titulo), el('p', null, l.porQueImporta));
+        lacunas.appendChild(c);
+      });
+      document.getElementById('blocoLacunas').style.display = r.lacunas?.length ? '' : 'none';
+
+      const caminho = document.getElementById('listaCaminho');
+      caminho.innerHTML = '';
+      (r.caminho || []).forEach((p) => {
+        const c = el('div', 'passo');
+        const topo = el('div', 'passo-topo');
+        topo.append(el('span', 'passo-num', `${p.ordem}.`), el('h3', null, p.titulo));
+        c.append(topo, el('p', null, p.comoFazer));
+        const meta = el('div', 'passo-meta');
+        if (p.prazo) meta.appendChild(el('span', 'selo', p.prazo));
+        meta.appendChild(el('span', `selo selo-${p.custo === 'pago' ? 'pago' : 'gratuito'}`, p.custo === 'pago' ? 'Pago' : 'Gratuito'));
+        c.appendChild(meta);
+        caminho.appendChild(c);
+      });
+      document.getElementById('blocoCaminho').style.display = r.caminho?.length ? '' : 'none';
+
+      mostrar('estadoResultado');
+    }
+
+    // Telefone: só na tela, nunca enviado nem guardado (escopo, seção 6).
+    const campoTelefone = document.getElementById('cvTelefone');
+    campoTelefone.addEventListener('input', () => {
+      document.getElementById('cvTelefoneRotulo').classList.toggle('vazio', !campoTelefone.value.trim());
+    });
+
+    document.getElementById('btnImprimir').addEventListener('click', () => window.print());
+    document.getElementById('btnRefazer').addEventListener('click', () => abrirConversa(true));
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    fetch('../partials/footer.html')
+      .then((r) => r.text())
+      .then((html) => {
+        const placeholder = document.getElementById('footer-placeholder');
+        if (!placeholder) return;
+        placeholder.innerHTML = html;
+        placeholder.querySelectorAll('script').forEach((s) => {
+          const script = document.createElement('script');
+          script.textContent = s.textContent;
+          document.body.appendChild(script);
+        });
+      });
+
+    iniciar();
+  </script>
+</body>
+</html>

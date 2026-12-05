@@ -233,6 +233,17 @@ const perfilApi = {
   jornadaProgresso: () => api.get('/api/jornada/progresso'),
 };
 
+// ── Currículo ──────────────────────────────────────────────
+// As respostas da conversa NÃO passam por armazenamento do navegador: ficam
+// só na memória de pages/curriculo.html (computador da escola é
+// compartilhado). Aqui só saem para o backend, na hora de gerar.
+const curriculoApi = {
+  obter:    ()          => api.get('/api/curriculo'),
+  conversa: ()          => api.get('/api/curriculo/conversa'),
+  gerar:    (respostas) => api.post('/api/curriculo/gerar', { respostas }),
+  status:   (jobId)     => api.get(`/api/curriculo/status?jobId=${encodeURIComponent(jobId)}`),
+};
+
 // ── UI helpers ─────────────────────────────────────────────
 function showErro(msg, containerId = 'erroMsg') {
   let el = document.getElementById(containerId);
