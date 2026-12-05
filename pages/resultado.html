@@ -607,11 +607,36 @@
       });
     }
 
+    // Tempos da espera, contados no relógio e não em número de consultas
+    // (cada consulta também leva tempo).
+    // - ESPERA_NORMAL_MS: acima das gerações medidas em produção em
+    //   04/12/2026 (80,6 s e 99,5 s). Passou disso, a tela avisa que está
+    //   demorando, mas continua esperando.
+    // - ESPERA_MAXIMA_MS: uma tentativa inteira no servidor, que é
+    //   IA_CONNECT_TIMEOUT_S (15 s) + IA_TIMEOUT_S (300 s) = 315 s, mais 45 s
+    //   de folga para a fila, a gravação e o intervalo entre consultas. Se
+    //   IA_TIMEOUT_S mudar no backend, este número muda junto.
+    // Mesmo passado o máximo, o servidor pode ainda concluir (ele tenta de
+    // novo), então a tela não diz que falhou: pede para atualizar.
+    const INTERVALO_STATUS_MS = 1500;
+    const ESPERA_NORMAL_MS = 120 * 1000;
+    const ESPERA_MAXIMA_MS = 360 * 1000;
+
+    class EsperaEsgotada extends Error {}
+
+    function avisarDemora() {
+      document.querySelector('.loading-title').textContent = 'Está demorando mais que o normal';
+      document.querySelector('.loading-desc').textContent =
+        'Seu plano ainda está sendo montado e o sistema continua tentando. Pode deixar esta página aberta.';
+    }
+
     async function esperarResultado() {
       const jobId = sessionStorage.getItem('pf_job_id');
 
       if (jobId) {
-        for (let tentativa = 0; tentativa < 60; tentativa++) {
+        const inicio = Date.now();
+        let avisou = false;
+        while (Date.now() - inicio < ESPERA_MAXIMA_MS) {
           const data = await testeApi.status(encodeURIComponent(jobId));
 
           if (data.status === 'concluido') {
@@ -622,10 +647,16 @@
             throw new Error(data.erro || 'A IA nao conseguiu gerar o resultado agora.');
           }
 
-          await new Promise((resolve) => setTimeout(resolve, 1500));
+          if (!avisou && Date.now() - inicio >= ESPERA_NORMAL_MS) {
+            avisarDemora();
+            avisou = true;
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, INTERVALO_STATUS_MS));
         }
 
-        throw new Error('O resultado demorou mais que o esperado.');
+        // pf_job_id fica guardado: ao atualizar, a página volta a acompanhar o mesmo job.
+        throw new EsperaEsgotada();
       }
 
       return testeApi.resultado();
@@ -665,6 +696,20 @@
         document.getElementById('loadingWrap').style.display = 'none';
         document.getElementById('resultWrap').style.display = 'block';
       } catch (error) {
+        if (error instanceof EsperaEsgotada) {
+          document.querySelector('.loader-ring').style.display = 'none';
+          document.querySelector('.loading-title').textContent = 'Seu plano pode já estar pronto';
+          document.querySelector('.loading-desc').textContent =
+            'A geração passou do tempo esperado, mas pode ter terminado. Atualize a página para ver.';
+          const botao = document.createElement('button');
+          botao.type = 'button';
+          botao.className = 'btn-ver-resultado font-jakarta';
+          botao.textContent = 'Atualizar a página';
+          botao.style.marginTop = '1.5rem';
+          botao.addEventListener('click', () => window.location.reload());
+          document.querySelector('.loading-desc').after(botao);
+          return;
+        }
         document.querySelector('.loading-title').textContent = 'Nao foi possivel concluir a analise';
         document.querySelector('.loading-desc').textContent = error.message || 'Tente novamente em alguns instantes.';
       }
