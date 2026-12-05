@@ -130,7 +130,7 @@ assets/
 index.html
 ```
 
-Tabelas: `usuarios`, `respostas_teste`, `respostas_modulo`, `perfis`, `mapa_progresso`, `jobs`.
+Tabelas: `usuarios`, `respostas_teste`, `respostas_modulo`, `perfis`, `mapa_progresso`, `jobs`, `curriculos` (desde o PR do currículo; `jobs` ganhou a coluna `tipo`, `'plano'` ou `'curriculo'`).
 
 Fluxo de geração: o aluno finaliza o questionário, o backend cria registro em `jobs` com status `processando`, dispara `asyncio.create_task` e devolve o `jobId`. O front faz polling em `/api/resultado/status`. O resultado é gravado em `perfis` como JSON.
 

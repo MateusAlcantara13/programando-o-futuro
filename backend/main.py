@@ -15,7 +15,9 @@ from migracoes.mapa_progresso_usuario_id import (
     migrar_mapa_progresso_usuario_id, verificar_mapa_progresso_usuario_id,
 )
 from migracoes.usuarios_aceite_lgpd import migrar_usuarios_aceite_lgpd, verificar_usuarios_aceite_lgpd
+from migracoes.curriculo import migrar_curriculo, verificar_jobs_tipo, verificar_tabela_curriculos
 import ia_simulada
+import curriculo as cv
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -108,6 +110,10 @@ def _inteiro_positivo(nome: str, padrao: str) -> int:
 # fila de gerações de ~100 s. O teto real de chamadas simultâneas à API é
 # IA_MAX_CONCORRENTES + IA_MAX_CONCORRENTES_LISTA.
 IA_MAX_CONCORRENTES_LISTA = _inteiro_positivo("IA_MAX_CONCORRENTES_LISTA", "2")
+# Limite próprio para a geração do currículo, separado dos outros dois para
+# que uma fila de currículos não trave a geração do plano (e vice-versa). O
+# teto real de chamadas simultâneas passa a ser a soma dos três limites.
+IA_MAX_CONCORRENTES_CURRICULO = _inteiro_positivo("IA_MAX_CONCORRENTES_CURRICULO", "2")
 # Quantas vezes a recuperação pode reenfileirar o mesmo job. No teto, o job é
 # encerrado como erro: sem isso, um job que derruba o processo voltaria para
 # a fila a cada reinício, e cada volta é uma geração paga.
@@ -214,9 +220,11 @@ async def startup():
         logger.error(f"Contagem de senhas em texto plano falhou: {type(e).__name__}: {e}")
     _obter_ia_semaphore()
     _obter_ia_semaphore_lista()
+    _obter_ia_semaphore_curriculo()
     logger.info(
-        f"🚦 Chamadas simultâneas à IA: até {IA_MAX_CONCORRENTES} gerando plano e "
-        f"{IA_MAX_CONCORRENTES_LISTA} gerando lista, teto total {IA_MAX_CONCORRENTES + IA_MAX_CONCORRENTES_LISTA}"
+        f"🚦 Chamadas simultâneas à IA: até {IA_MAX_CONCORRENTES} gerando plano, "
+        f"{IA_MAX_CONCORRENTES_LISTA} gerando lista e {IA_MAX_CONCORRENTES_CURRICULO} gerando currículo, "
+        f"teto total {IA_MAX_CONCORRENTES + IA_MAX_CONCORRENTES_LISTA + IA_MAX_CONCORRENTES_CURRICULO}"
     )
     logger.info(f"⏱️ Timeout da chamada que gera o plano: {IA_TIMEOUT_S:.0f}s")
     try:
@@ -226,6 +234,10 @@ async def startup():
         # órfãos ficam para a próxima inicialização, porque a varredura
         # periódica não toca em job com tentativas = 0.
         logger.error(f"Recuperação de jobs órfãos falhou na inicialização: {type(e).__name__}: {e}")
+    # Depois da recuperação, nunca antes: a recuperação renova o
+    # atualizado_em dos órfãos, e é isso que impede a limpeza de apagar o
+    # texto da conversa de um job que acabou de voltar para a fila.
+    await _limpar_respostas_curriculo_com_log("inicialização")
     app.state.varredura_jobs = asyncio.create_task(_varrer_jobs_periodicamente())
     logger.info(
         f"🧹 Varredura de jobs travados a cada {VARREDURA_JOBS_INTERVALO_S}s, "
@@ -243,6 +255,27 @@ security = HTTPBearer()
 db_pool = None
 ia_semaphore: Optional[asyncio.Semaphore] = None
 ia_semaphore_lista: Optional[asyncio.Semaphore] = None
+ia_semaphore_curriculo: Optional[asyncio.Semaphore] = None
+
+# ── Currículo: duas flags, duas perguntas diferentes (decisão de 04/12/2026) ──
+# JOBS_TEM_TIPO: a coluna jobs.tipo existe e está correta. É o que a
+#   recuperação de job e a contagem do admin consultam. A coluna pode ter
+#   vindo de um deploy anterior mesmo com a migração falhando nesta subida,
+#   e aí pode haver job de currículo em 'processando' para recuperar.
+# CURRICULO_DISPONIVEL: a migração do currículo passou nesta subida e a
+#   tabela está pronta. É o que as rotas consultam para responder 503.
+# Confundir as duas faria um job de currículo ser regenerado como plano e
+# sobrescrever o perfil do aluno. As duas começam desligadas e só init_db
+# liga. Os testes que não rodam a migração ficam no comportamento antigo.
+JOBS_TEM_TIPO = False
+CURRICULO_DISPONIVEL = False
+
+def _obter_ia_semaphore_curriculo() -> asyncio.Semaphore:
+    """Semáforo da geração do currículo, criado sob demanda como os outros dois."""
+    global ia_semaphore_curriculo
+    if ia_semaphore_curriculo is None:
+        ia_semaphore_curriculo = asyncio.Semaphore(IA_MAX_CONCORRENTES_CURRICULO)
+    return ia_semaphore_curriculo
 
 def _obter_ia_semaphore_lista() -> asyncio.Semaphore:
     """Semáforo das chamadas de lista (/api/vagas), criado sob demanda como o da geração do plano."""
@@ -322,7 +355,49 @@ async def init_db():
         await verificar_mapa_progresso_usuario_id(conn)
         await migrar_usuarios_aceite_lgpd(conn)
         await verificar_usuarios_aceite_lgpd(conn)
+    await preparar_curriculo()
     logger.info("✅ Banco de dados conectado!")
+
+async def preparar_curriculo():
+    """Roda a migração do currículo SEM poder impedir a aplicação de subir.
+
+    Ao contrário das três migrações acima, o erro desta é capturado aqui, só
+    em volta dela: vai para o log e a aplicação sobe com o currículo
+    desligado. Nada que já existe depende dela (escopo, seção 3.6).
+    As duas flags são calculadas separadamente, cada uma com a sua pergunta.
+    """
+    global JOBS_TEM_TIPO, CURRICULO_DISPONIVEL, _limpeza_curriculo_ativa
+    migrou = False
+    try:
+        async with db_pool.acquire() as conn:
+            await migrar_curriculo(conn)
+        migrou = True
+    except Exception as e:
+        logger.error(
+            f"❌ Migração do currículo falhou: {type(e).__name__}: {e}. A aplicação sobe "
+            "com o currículo DESLIGADO (rotas de currículo respondem 503)."
+        )
+    try:
+        async with db_pool.acquire() as conn:
+            JOBS_TEM_TIPO = await verificar_jobs_tipo(conn)
+            problemas = await verificar_tabela_curriculos(conn)
+    except Exception as e:
+        JOBS_TEM_TIPO = False
+        problemas = [f"verificação falhou: {type(e).__name__}"]
+        logger.error(f"❌ Verificação do esquema do currículo falhou: {type(e).__name__}: {e}")
+    CURRICULO_DISPONIVEL = migrou and JOBS_TEM_TIPO and not problemas
+    # A limpeza do texto da conversa roda sempre que a tabela existe, mesmo com
+    # o currículo desligado nesta subida: uma tabela vinda de um deploy
+    # anterior pode guardar texto de aluno, e apagá-lo não depende das rotas.
+    # Só fica desligada quando a tabela comprovadamente não existe; na dúvida
+    # (verificação falhou), tenta e registra aviso a cada rodada.
+    _limpeza_curriculo_ativa = "a tabela curriculos não existe" not in problemas
+    if problemas:
+        logger.error("❌ Tabela curriculos com problema: " + "; ".join(problemas))
+    logger.info(
+        f"📄 Currículo: {'LIGADO' if CURRICULO_DISPONIVEL else 'DESLIGADO'} "
+        f"(jobs.tipo {'ok' if JOBS_TEM_TIPO else 'ausente ou incorreta'})"
+    )
 
 async def criar_tabelas():
     sql_statements = [
@@ -784,6 +859,31 @@ async def chamar_ia(prompt: str, job_id: Optional[str] = None) -> dict:
             logger.info(f"IA job={jid} evento=concluido fila={espera:.1f}s chamada={chamada:.1f}s total={total:.1f}s simulada={simulada}")
 
 
+async def chamar_ia_curriculo(prompt: str, job_id: str) -> dict:
+    """Uma chamada por currículo (escopo, seção 3.3), no semáforo próprio.
+
+    Mesmo retry, mesmo heartbeat e mesmo IA_TIMEOUT_S do plano; muda o teto
+    de tokens e a fila.
+    """
+    if not ANTHROPIC_API_KEY and not ia_simulada.config.ativa:
+        raise RuntimeError("Chave de API não configurada no servidor. Contate o administrador.")
+    sem = _obter_ia_semaphore_curriculo()
+    t_inicio_espera = time.monotonic()
+    async with sem:
+        espera = time.monotonic() - t_inicio_espera
+        logger.info(f"IA curriculo job={job_id} evento=fila_entrada espera={espera:.1f}s")
+        t_inicio_chamada = time.monotonic()
+        try:
+            return await _chamar_ia_com_retry(prompt, job_id, max_tokens=MAX_TOKENS_CURRICULO, tipo="curriculo")
+        finally:
+            chamada = time.monotonic() - t_inicio_chamada
+            simulada = "sim" if ia_simulada.config.ativa else "nao"
+            logger.info(
+                f"IA curriculo job={job_id} evento=concluido fila={espera:.1f}s chamada={chamada:.1f}s "
+                f"total={espera + chamada:.1f}s simulada={simulada}"
+            )
+
+
 HEARTBEAT_TIMEOUT_S = 5.0
 
 # Tempos da chamada do plano. Ficam aqui, com nome, porque o limite de job
@@ -872,6 +972,8 @@ async def _enviar_para_ia(prompt: str, max_tokens: int, timeout: float, tipo: st
 # e a conta estão no backend/.env.example.
 MAX_TOKENS_PLANO = _inteiro_positivo("MAX_TOKENS_PLANO", "64000")
 MAX_TOKENS_LISTA = _inteiro_positivo("MAX_TOKENS_LISTA", "16000")
+# Currículo: a conta do padrão está no backend/.env.example.
+MAX_TOKENS_CURRICULO = _inteiro_positivo("MAX_TOKENS_CURRICULO", "32000")
 
 
 class RespostaTruncada(RuntimeError):
@@ -881,8 +983,19 @@ class RespostaTruncada(RuntimeError):
     tentativa trunca de novo e cada uma é paga. Falha na primeira vez.
     """
 
-async def _chamar_ia_com_retry(prompt: str, job_id: Optional[str] = None) -> dict:
+async def _chamar_ia_com_retry(prompt: str, job_id: Optional[str] = None,
+                               max_tokens: Optional[int] = None, tipo: str = "plano") -> dict:
+    """Chamada com até 3 tentativas. Serve ao plano e ao currículo.
+
+    max_tokens: teto de saída; sem valor, o do plano (lido na hora da
+    chamada, não na definição da função). tipo: 'plano' ou 'curriculo', só
+    para a IA simulada saber o que responder. O timeout é IA_TIMEOUT_S para
+    os dois, de propósito: o limite de job travado deriva dele e vale para
+    todos os tipos de job (decisão 6 de 04/12/2026).
+    """
     MAX_TENTATIVAS = 3
+    if max_tokens is None:
+        max_tokens = MAX_TOKENS_PLANO
 
     for tentativa in range(1, MAX_TENTATIVAS + 1):
         # Já dentro do semáforo: este é o início real da tentativa.
@@ -891,7 +1004,7 @@ async def _chamar_ia_com_retry(prompt: str, job_id: Optional[str] = None) -> dic
             await _registrar_heartbeat(job_id)
         try:
             logger.info(f"🤖 Chamando IA — tentativa {tentativa}/{MAX_TENTATIVAS}")
-            resp = await _enviar_para_ia(prompt, max_tokens=MAX_TOKENS_PLANO, timeout=IA_TIMEOUT_S, tipo="plano")
+            resp = await _enviar_para_ia(prompt, max_tokens=max_tokens, timeout=IA_TIMEOUT_S, tipo=tipo)
         except httpx.TimeoutException:
             msg = f"A IA demorou demais para responder (tentativa {tentativa}/{MAX_TENTATIVAS}). Muitos usuários simultâneos."
             logger.warning(f"⏱️ Timeout na tentativa {tentativa}: {msg}")
@@ -946,10 +1059,10 @@ async def _chamar_ia_com_retry(prompt: str, job_id: Optional[str] = None) -> dic
         if stop_reason == "max_tokens":
             logger.error(
                 f"Resposta truncada na tentativa {tentativa}: stop_reason=max_tokens "
-                f"(tamanho={len(texto)} caracteres, max_tokens={MAX_TOKENS_PLANO}). Sem retry."
+                f"(tamanho={len(texto)} caracteres, max_tokens={max_tokens}). Sem retry."
             )
             raise RespostaTruncada(
-                f"A resposta da IA foi cortada no limite de {MAX_TOKENS_PLANO} tokens de saída."
+                f"A resposta da IA foi cortada no limite de {max_tokens} tokens de saída."
             )
         texto = re.sub(r'```json\s*', '', texto)
         texto = re.sub(r'```\s*', '', texto)
@@ -1042,14 +1155,18 @@ async def admin_dados(senha: str):
             total_perfis = (await cur.fetchone())["total"]
             await cur.execute("SELECT COUNT(*) as total FROM respostas_teste")
             total_respostas = (await cur.fetchone())["total"]
-            await cur.execute("SELECT COUNT(*) as total FROM jobs WHERE status='concluido'")
+            # Só jobs de plano: o currículo não é plano gerado e inflaria o número.
+            # Sem a coluna tipo correta, todo job é plano.
+            so_plano = " AND j.tipo='plano'" if JOBS_TEM_TIPO else ""
+            await cur.execute(f"SELECT COUNT(*) as total FROM jobs j WHERE j.status='concluido'{so_plano}")
             total_jobs = (await cur.fetchone())["total"]
             # Cursor comum: contar_senhas_texto_plano lê a contagem por posição.
             async with conn.cursor() as cur_simples:
                 senhas_texto_plano = await contar_senhas_texto_plano(cur_simples)
             await cur.execute("SELECT id, nome, email, teste_inicial_concluido, modulos_concluidos, criado_em FROM usuarios ORDER BY criado_em DESC")
             usuarios = await cur.fetchall()
-            await cur.execute("SELECT j.id, j.usuario_id, j.status, j.erro, j.criado_em, u.nome FROM jobs j LEFT JOIN usuarios u ON j.usuario_id=u.id ORDER BY j.criado_em DESC LIMIT 50")
+            # A lista também: o painel calcula concluídos e erros a partir dela.
+            await cur.execute(f"SELECT j.id, j.usuario_id, j.status, j.erro, j.criado_em, u.nome FROM jobs j LEFT JOIN usuarios u ON j.usuario_id=u.id WHERE 1=1{so_plano} ORDER BY j.criado_em DESC LIMIT 50")
             jobs = await cur.fetchall()
             await cur.execute("SELECT p.usuario_id, p.criado_em, p.atualizado_em, u.nome, JSON_UNQUOTE(JSON_EXTRACT(p.dados, '$.areaPrincipal')) as area FROM perfis p LEFT JOIN usuarios u ON p.usuario_id=u.id ORDER BY p.criado_em DESC")
             perfis = await cur.fetchall()
@@ -1410,6 +1527,34 @@ async def modulo_desbloqueado_db(modulo_id: str, usuario: dict) -> bool:
         return bool(usuario.get("teste_inicial_concluido", False))
     return ids[idx-1] in concluidos
 
+def _mensagem_erro_admin(e: Exception, origem: str) -> str:
+    """Mensagem amigável gravada em jobs.erro e mostrada no painel admin."""
+    erro_raw = str(e) or repr(e)
+    # Monta mensagem amigável para o admin
+    # Truncagem vem primeiro e pelo tipo, não pelo texto: a mensagem dela
+    # não pode cair por engano no ramo de formato inválido abaixo.
+    if isinstance(e, RespostaTruncada):
+        erro_admin = (
+            f" Resposta cortada pelo limite de tokens ({origem}). Não é instabilidade da API: "
+            "o plano não coube em max_tokens, e repetir gera o mesmo corte."
+        )
+    elif "tempo" in erro_raw.lower() or "timeout" in erro_raw.lower() or "demorou" in erro_raw.lower():
+        erro_admin = f" Timeout — IA demorou demais ({origem}). Muitos usuários simultâneos."
+    elif "rate limit" in erro_raw.lower() or "429" in erro_raw or "simultâneos" in erro_raw.lower():
+        erro_admin = f" Rate limit — muitos usuários ao mesmo tempo ({origem}). Usuário pode refazer."
+    elif "sobrecarregado" in erro_raw.lower() or "529" in erro_raw:
+        erro_admin = f" API sobrecarregada ({origem}). Tentar novamente em alguns minutos."
+    elif "conexão" in erro_raw.lower() or "connect" in erro_raw.lower():
+        erro_admin = f" Falha de rede ao contactar a IA ({origem}). Verificar conectividade do servidor."
+    elif "inválida" in erro_raw.lower() or "401" in erro_raw:
+        erro_admin = f" Chave de API inválida ({origem}). Verificar ANTHROPIC_API_KEY nas variáveis de ambiente."
+    elif "formato" in erro_raw.lower() or "json" in erro_raw.lower():
+        erro_admin = f" IA retornou resposta em formato inválido ({origem}). Pode ser instabilidade da API."
+    else:
+        erro_admin = f"❌ Erro inesperado ({origem}): {erro_raw[:200]}"
+    return erro_admin
+
+
 async def processar_resultado_ia_db(job_id: str, uid: str, usuario: dict, origem: str = "Job"):
     try:
         rt = await get_respostas_do_banco(uid)
@@ -1455,32 +1600,131 @@ async def processar_resultado_ia_db(job_id: str, uid: str, usuario: dict, origem
         logger.info(f"✅ {origem} {job_id} concluído")
     except Exception as e:
         erro_raw = str(e) or repr(e)
-        # Monta mensagem amigável para o admin
-        # Truncagem vem primeiro e pelo tipo, não pelo texto: a mensagem dela
-        # não pode cair por engano no ramo de formato inválido abaixo.
-        if isinstance(e, RespostaTruncada):
-            erro_admin = (
-                f" Resposta cortada pelo limite de tokens ({origem}). Não é instabilidade da API: "
-                "o plano não coube em max_tokens, e repetir gera o mesmo corte."
-            )
-        elif "tempo" in erro_raw.lower() or "timeout" in erro_raw.lower() or "demorou" in erro_raw.lower():
-            erro_admin = f" Timeout — IA demorou demais ({origem}). Muitos usuários simultâneos."
-        elif "rate limit" in erro_raw.lower() or "429" in erro_raw or "simultâneos" in erro_raw.lower():
-            erro_admin = f" Rate limit — muitos usuários ao mesmo tempo ({origem}). Usuário pode refazer."
-        elif "sobrecarregado" in erro_raw.lower() or "529" in erro_raw:
-            erro_admin = f" API sobrecarregada ({origem}). Tentar novamente em alguns minutos."
-        elif "conexão" in erro_raw.lower() or "connect" in erro_raw.lower():
-            erro_admin = f" Falha de rede ao contactar a IA ({origem}). Verificar conectividade do servidor."
-        elif "inválida" in erro_raw.lower() or "401" in erro_raw:
-            erro_admin = f" Chave de API inválida ({origem}). Verificar ANTHROPIC_API_KEY nas variáveis de ambiente."
-        elif "formato" in erro_raw.lower() or "json" in erro_raw.lower():
-            erro_admin = f" IA retornou resposta em formato inválido ({origem}). Pode ser instabilidade da API."
-        else:
-            erro_admin = f"❌ Erro inesperado ({origem}): {erro_raw[:200]}"
+        erro_admin = _mensagem_erro_admin(e, origem)
         async with db_pool.acquire() as conn:
             async with conn.cursor() as cur:
                 await cur.execute("UPDATE jobs SET status='erro', erro=%s WHERE id=%s", (erro_admin, job_id))
         logger.exception(f"❌ {origem} {job_id} falhou: {erro_raw}")
+
+# ── Currículo: geração e limpeza do texto da conversa ────────────────────────
+# O que fica gravado da conversa (opção D, decisão 3 de 04/12/2026):
+# - o texto cru fica em curriculos.respostas, como objeto {cN: texto}, só
+#   enquanto o job está vivo;
+# - quando o job chega a estado terminal (concluido ou erro), o texto é
+#   trocado pela lista dos ids respondidos, ["c0", "c3", ...], que é o que o
+#   rastreio do `origem` precisa;
+# - rede de segurança: a limpeza também acontece quando o job passa de
+#   LIMITE_LIMPEZA_CONVERSA_S sem sinal, contado do jobs.atualizado_em e
+#   NUNCA do criado_em. O atualizado_em mede silêncio; o criado_em mede idade,
+#   e um job órfão recuperado uma hora depois nasceria vencido e perderia o
+#   texto no meio da recuperação;
+# - também limpa a linha com job_id nulo, que acontece quando o job é apagado
+#   (a chave é ON DELETE SET NULL);
+# - a limpeza preserva curriculos.atualizado_em, que continua dizendo quando
+#   o currículo foi gerado.
+# Um job recuperado que encontre só os ids termina em erro pedindo para
+# refazer a conversa. Ele NUNCA gera a partir dos ids.
+LIMITE_LIMPEZA_CONVERSA_S = LIMITE_JOB_TRAVADO_S * (IA_MAX_RECUPERACOES + 1)
+_limpeza_curriculo_ativa = False   # ligada em preparar_curriculo se a tabela existe
+
+MSG_REFAZER_CONVERSA = (
+    "As respostas da conversa não estão mais guardadas: elas são apagadas quando a geração "
+    "termina ou fica parada por tempo demais. Refaça a conversa para gerar o currículo."
+)
+
+
+class RespostasDaConversaApagadas(RuntimeError):
+    """O job encontrou só os ids das perguntas, sem o texto. Não pode gerar."""
+
+
+def _json_do_banco(valor):
+    if valor is None or isinstance(valor, (dict, list)):
+        return valor
+    return json.loads(valor)
+
+
+async def limpar_respostas_curriculo(usuario_id: Optional[str] = None) -> int:
+    """Troca o texto da conversa pelos ids onde o job terminou, sumiu ou parou. Devolve quantas linhas."""
+    sql = (
+        "UPDATE curriculos c LEFT JOIN jobs j ON j.id = c.job_id "
+        "SET c.respostas = COALESCE(JSON_KEYS(c.respostas), JSON_ARRAY()), "
+        # Atribuir a coluna a ela mesma impede o ON UPDATE CURRENT_TIMESTAMP.
+        "    c.atualizado_em = c.atualizado_em "
+        "WHERE JSON_TYPE(c.respostas) = 'OBJECT' AND ("
+        "    c.job_id IS NULL OR j.status IN ('concluido', 'erro') "
+        "    OR j.atualizado_em < NOW() - INTERVAL %s SECOND)"
+    )
+    params = [LIMITE_LIMPEZA_CONVERSA_S]
+    if usuario_id is not None:
+        sql += " AND c.usuario_id = %s"
+        params.append(usuario_id)
+    async with db_pool.acquire() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(sql, params)
+            return cur.rowcount
+
+
+async def _limpar_respostas_curriculo_com_log(momento: str, usuario_id: Optional[str] = None) -> None:
+    """Chama a limpeza sem deixar uma falha derrubar quem chamou."""
+    if not _limpeza_curriculo_ativa:
+        return
+    try:
+        n = await limpar_respostas_curriculo(usuario_id)
+        if n:
+            logger.info(f"🧽 Currículo: texto da conversa trocado pelos ids em {n} linha(s) ({momento})")
+    except Exception as e:
+        logger.warning(f"Limpeza do texto da conversa falhou ({momento}): {type(e).__name__}: {e}")
+
+
+async def processar_curriculo_db(job_id: str, uid: str, usuario: Optional[dict] = None, origem: str = "Currículo"):
+    """Gera o currículo do job. Mesma assinatura do processar_resultado_ia_db, para a recuperação."""
+    try:
+        async with db_pool.acquire() as conn:
+            async with conn.cursor(aiomysql.DictCursor) as cur:
+                await cur.execute(
+                    "SELECT respostas, contexto FROM curriculos WHERE usuario_id=%s AND job_id=%s",
+                    (uid, job_id),
+                )
+                linha = await cur.fetchone()
+        if not linha:
+            raise RuntimeError("Currículo do job não encontrado: foi substituído por outra geração ou apagado.")
+        respostas = _json_do_banco(linha["respostas"])
+        contexto = _json_do_banco(linha["contexto"])
+        if not isinstance(respostas, dict):
+            # Só sobrou a lista de ids. Gerar a partir dela seria inventar.
+            raise RespostasDaConversaApagadas(MSG_REFAZER_CONVERSA)
+        prompt = cv.montar_prompt_curriculo(contexto, respostas)
+        bruto = await chamar_ia_curriculo(prompt, job_id)
+        resultado, _, _ = cv.conferir_resultado(bruto, contexto, respostas, job_id)
+        async with db_pool.acquire() as conn:
+            async with conn.cursor() as cur:
+                # job_id no WHERE: se o aluno gerou de novo no meio do caminho,
+                # este resultado é de respostas antigas e não pode entrar.
+                await cur.execute(
+                    "UPDATE curriculos SET resultado=%s WHERE usuario_id=%s AND job_id=%s",
+                    (json.dumps(resultado, ensure_ascii=False), uid, job_id),
+                )
+                if cur.rowcount != 1:
+                    raise RuntimeError("Currículo substituído durante a geração; resultado descartado.")
+                await cur.execute("UPDATE jobs SET status='concluido' WHERE id=%s", (job_id,))
+        logger.info(f"✅ {origem} {job_id} concluído")
+    except Exception as e:
+        if isinstance(e, RespostasDaConversaApagadas):
+            erro_admin = f" {MSG_REFAZER_CONVERSA} ({origem})"
+        else:
+            erro_admin = _mensagem_erro_admin(e, origem)
+        try:
+            async with db_pool.acquire() as conn:
+                async with conn.cursor() as cur:
+                    await cur.execute("UPDATE jobs SET status='erro', erro=%s WHERE id=%s", (erro_admin, job_id))
+        except Exception as e_banco:
+            logger.error(f"❌ {origem} {job_id}: não consegui marcar o job como erro: {type(e_banco).__name__}")
+        # Só o tipo e a mensagem do erro: nenhuma exceção daqui carrega o
+        # texto que o aluno escreveu.
+        logger.error(f"❌ {origem} {job_id} falhou: {type(e).__name__}: {str(e)[:200]}")
+    finally:
+        # Estado terminal: o texto da conversa sai do banco agora.
+        await _limpar_respostas_curriculo_com_log(f"fim do job {job_id}", usuario_id=uid)
 
 # ── Recuperação de job travado ────────────────────────────────────────────────
 # Decisões registradas no ROADMAP em 01/11/2026. Resumo:
@@ -1500,8 +1744,33 @@ async def processar_resultado_ia_db(job_id: str, uid: str, usuario: dict, origem
 # no meio da execução.
 _tarefas_recuperacao: set = set()
 
-async def _reenfileirar(job_id: str, uid: str, origem: str) -> bool:
+def _processador_do_tipo(tipo: str):
+    """Função que gera cada tipo de job. Procurada na hora, para os testes poderem trocá-la.
+
+    Tipo desconhecido devolve None, e o job é encerrado como erro. Nunca cai
+    no plano por padrão: um job de currículo gerado como plano sobrescreveria
+    o perfil do aluno.
+    """
+    return {"plano": processar_resultado_ia_db, "curriculo": processar_curriculo_db}.get(tipo)
+
+async def _encerrar_job_com_erro(job_id: str, mensagem: str) -> None:
+    async with db_pool.acquire() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute("UPDATE jobs SET status='erro', erro=%s WHERE id=%s", (mensagem, job_id))
+
+async def _reenfileirar(job_id: str, uid: str, origem: str, tipo: str = "plano") -> bool:
     """Dispara de novo a geração de um job já reivindicado pelo UPDATE condicional."""
+    processador = _processador_do_tipo(tipo)
+    if processador is None:
+        await _encerrar_job_com_erro(job_id, f" Tipo de job desconhecido, não reenfileirado ({origem}).")
+        logger.error(f"Recuperação job={job_id}: tipo desconhecido, job marcado como erro")
+        return False
+    if tipo == "curriculo" and not CURRICULO_DISPONIVEL:
+        await _encerrar_job_com_erro(
+            job_id, f" Currículo desligado nesta subida (migração falhou), job não reenfileirado ({origem})."
+        )
+        logger.error(f"Recuperação job={job_id}: currículo desligado nesta subida, job marcado como erro")
+        return False
     async with db_pool.acquire() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cur:
             await cur.execute("SELECT id, nome FROM usuarios WHERE id=%s", (uid,))
@@ -1514,12 +1783,13 @@ async def _reenfileirar(job_id: str, uid: str, origem: str) -> bool:
                 )
                 logger.warning(f"Recuperação job={job_id}: usuário não encontrado, job marcado como erro")
                 return False
-    tarefa = asyncio.create_task(processar_resultado_ia_db(job_id, uid, usuario, origem))
+    tarefa = asyncio.create_task(processador(job_id, uid, usuario, origem))
     _tarefas_recuperacao.add(tarefa)
     tarefa.add_done_callback(_tarefas_recuperacao.discard)
     return True
 
-async def _reenfileirar_ou_encerrar(job_id: str, uid: str, condicao: str, params: tuple, origem: str) -> str:
+async def _reenfileirar_ou_encerrar(job_id: str, uid: str, condicao: str, params: tuple, origem: str,
+                                    tipo: str = "plano") -> str:
     """Tenta pegar um job candidato. Devolve 'reenfileirado', 'encerrado' ou 'nada'.
 
     condicao/params dizem o que é "parado" para quem chamou (inicialização ou
@@ -1556,7 +1826,7 @@ async def _reenfileirar_ou_encerrar(job_id: str, uid: str, condicao: str, params
                     )
                     return "encerrado"
                 return "nada"
-    if await _reenfileirar(job_id, uid, origem):
+    if await _reenfileirar(job_id, uid, origem, tipo):
         return "reenfileirado"
     return "nada"
 
@@ -1584,8 +1854,8 @@ async def recuperar_jobs_orfaos() -> dict:
     condicao = "status = 'processando' AND atualizado_em < %s"
     candidatos = await _candidatos(condicao, (inicio,))
     contagem = {"reenfileirado": 0, "encerrado": 0, "nada": 0}
-    for job_id, uid in candidatos:
-        r = await _reenfileirar_ou_encerrar(job_id, uid, condicao, (inicio,), "Recuperação (inicialização)")
+    for job_id, uid, tipo in candidatos:
+        r = await _reenfileirar_ou_encerrar(job_id, uid, condicao, (inicio,), "Recuperação (inicialização)", tipo)
         contagem[r] += 1
         if r == "reenfileirado":
             logger.warning(f"Recuperação job={job_id}: órfão da execução anterior, reenfileirado")
@@ -1607,10 +1877,10 @@ async def recuperar_jobs_travados() -> dict:
     )
     params = (LIMITE_JOB_TRAVADO_S,)
     contagem = {"reenfileirado": 0, "encerrado": 0, "nada": 0}
-    for job_id, uid in await _candidatos(condicao, params):
+    for job_id, uid, tipo in await _candidatos(condicao, params):
         # A condição é conferida de novo nos UPDATEs: entre o SELECT e aqui o
         # job pode ter concluído, dado heartbeat ou sido pego por outro caminho.
-        r = await _reenfileirar_ou_encerrar(job_id, uid, condicao, params, "Recuperação (job travado)")
+        r = await _reenfileirar_ou_encerrar(job_id, uid, condicao, params, "Recuperação (job travado)", tipo)
         contagem[r] += 1
         if r == "reenfileirado":
             logger.warning(
@@ -1619,11 +1889,16 @@ async def recuperar_jobs_travados() -> dict:
     return contagem
 
 async def _candidatos(condicao: str, params: tuple) -> list:
-    """Lista (id, usuario_id) dos jobs que atendem a condição. Só lista: quem decide é o UPDATE."""
+    """Lista (id, usuario_id, tipo) dos jobs que atendem a condição. Só lista: quem decide é o UPDATE.
+
+    Sem a coluna tipo correta (JOBS_TEM_TIPO desligada), todo job é plano: sem
+    a coluna, nenhum job de currículo pode ter sido criado.
+    """
+    colunas = "id, usuario_id, tipo" if JOBS_TEM_TIPO else "id, usuario_id, 'plano'"
     async with db_pool.acquire() as conn:
         async with conn.cursor() as cur:
-            await cur.execute(f"SELECT id, usuario_id FROM jobs WHERE {condicao}", params)
-            return list(await cur.fetchall())
+            await cur.execute(f"SELECT {colunas} FROM jobs WHERE {condicao}", params)
+            return [tuple(linha) for linha in await cur.fetchall()]
 
 async def _varrer_jobs_periodicamente():
     while True:
@@ -1635,6 +1910,8 @@ async def _varrer_jobs_periodicamente():
         except Exception as e:
             # Uma falha do banco numa rodada não pode matar a varredura.
             logger.warning(f"Varredura de jobs travados falhou nesta rodada: {type(e).__name__}: {e}")
+        # Depois da recuperação, pelo mesmo motivo da inicialização.
+        await _limpar_respostas_curriculo_com_log("varredura")
 
 # ── Status dos passos do mapa ─────────────────────────────────────────────────
 # O status de cada passo é calculado aqui, a partir do progresso salvo no
@@ -1987,6 +2264,154 @@ Responda APENAS com JSON válido, sem texto antes ou depois, sem markdown, sem `
         return []
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Erro ao gerar oportunidades: {str(e)}")
+
+# ── Currículo: rotas ──────────────────────────────────────────────────────────
+class GerarCurriculoBody(BaseModel):
+    respostas: dict
+
+# Referência das tarefas de geração, pelo mesmo motivo de _tarefas_recuperacao.
+_tarefas_curriculo: set = set()
+
+def _exigir_curriculo() -> None:
+    if not CURRICULO_DISPONIVEL:
+        raise HTTPException(status_code=503, detail={
+            "erro": "O currículo está indisponível no momento. Tente de novo mais tarde.",
+            "codigo": "CURRICULO_INDISPONIVEL",
+        })
+
+async def _plano_do_aluno(cur, usuario_id: str) -> dict:
+    """Plano gravado em perfis. Sem plano (ou sem areaPrincipal), o currículo não abre (escopo, 5.1)."""
+    await cur.execute("SELECT dados FROM perfis WHERE usuario_id=%s", (usuario_id,))
+    linha = await cur.fetchone()
+    plano = _json_do_banco(linha["dados"]) if linha else None
+    if not cv.area_principal_do_plano(plano):
+        raise HTTPException(status_code=409, detail={
+            "erro": "Faça o teste primeiro: o currículo é montado a partir da área do seu plano.",
+            "codigo": "PERFIL_NAO_GERADO",
+        })
+    return plano
+
+@app.get("/api/curriculo/conversa")
+async def curriculo_conversa(usuario: dict = Depends(get_usuario)):
+    _exigir_curriculo()
+    async with db_pool.acquire() as conn:
+        async with conn.cursor(aiomysql.DictCursor) as cur:
+            plano = await _plano_do_aluno(cur, usuario["id"])
+    return {
+        "areaPrincipal": cv.area_principal_do_plano(plano),
+        "areasSecundarias": cv.nomes_areas_secundarias(plano),
+        "perguntas": [{k: v for k, v in p.items() if k != "curto"} for p in cv.PERGUNTAS_CONVERSA],
+        "maxCaracteres": cv.MAX_CARACTERES_RESPOSTA,
+    }
+
+@app.post("/api/curriculo/gerar")
+async def curriculo_gerar(body: GerarCurriculoBody, usuario: dict = Depends(get_usuario)):
+    _exigir_curriculo()
+    uid = usuario["id"]
+    async with db_pool.acquire() as conn:
+        async with conn.cursor(aiomysql.DictCursor) as cur:
+            plano = await _plano_do_aluno(cur, uid)
+            try:
+                respostas, area_escolhida = cv.validar_respostas_conversa(
+                    body.respostas, cv.nomes_areas_secundarias(plano))
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail={"erro": str(e), "codigo": "RESPOSTA_INVALIDA"})
+
+            await cur.execute(
+                "SELECT c.job_id FROM curriculos c JOIN jobs j ON j.id = c.job_id "
+                "WHERE c.usuario_id=%s AND j.status='processando'",
+                (uid,),
+            )
+            em_andamento = await cur.fetchone()
+            if em_andamento:
+                raise HTTPException(status_code=409, detail={
+                    "erro": "Seu currículo já está sendo montado. Espere terminar.",
+                    "codigo": "CURRICULO_EM_GERACAO",
+                    "jobId": em_andamento["job_id"],
+                })
+
+            # BARREIRA 1, na própria consulta: só sai do banco o que está na
+            # lista fechada, mais q7, q8 e q9, que viram marcas em
+            # montar_contexto e nunca entram no contexto.
+            ids = cv.IDS_QUESTIONARIO_PERMITIDOS + cv.IDS_QUESTIONARIO_SO_MARCAS
+            await cur.execute(
+                "SELECT pergunta_id, valor, texto_livre FROM respostas_teste "
+                f"WHERE usuario_id=%s AND pergunta_id IN ({', '.join(['%s'] * len(ids))})",
+                (uid, *ids),
+            )
+            rt = {r["pergunta_id"]: {"valor": r["valor"], "textoLivre": r["texto_livre"]}
+                  for r in await cur.fetchall()}
+            # c0: a troca da área é feita aqui, no backend, e não deixada ao
+            # modelo (decisão 5): o campo que o prompt usa chega sempre certo.
+            area = area_escolhida or cv.area_principal_do_plano(plano)
+            contexto = cv.montar_contexto(rt, PERGUNTAS_TESTE, usuario.get("nome") or "",
+                                          cidade_do_aluno(usuario, rt), area)
+
+            job_id = str(uuid.uuid4())
+            await cur.execute(
+                "INSERT INTO jobs (id, usuario_id, status, tipo) VALUES (%s, %s, 'processando', 'curriculo')",
+                (job_id, uid),
+            )
+            # Gerar de novo zera o resultado anterior (decisão 7): ele apontaria
+            # para respostas que não existem mais, e o rastreio deixaria de bater.
+            valores = (job_id, json.dumps(respostas, ensure_ascii=False),
+                       json.dumps(contexto, ensure_ascii=False), cv.VERSAO_PROMPT_CURRICULO)
+            await cur.execute(
+                "INSERT INTO curriculos (usuario_id, job_id, respostas, contexto, resultado, versao_prompt) "
+                "VALUES (%s, %s, %s, %s, NULL, %s) "
+                "ON DUPLICATE KEY UPDATE job_id=%s, respostas=%s, contexto=%s, resultado=NULL, versao_prompt=%s",
+                (uid, *valores, *valores),
+            )
+    tarefa = asyncio.create_task(processar_curriculo_db(job_id, uid, None, "Currículo"))
+    _tarefas_curriculo.add(tarefa)
+    tarefa.add_done_callback(_tarefas_curriculo.discard)
+    logger.info(f"📄 Currículo: job={job_id} criado, {len(respostas)} pergunta(s) respondida(s) na conversa")
+    return {"processando": True, "jobId": job_id}
+
+@app.get("/api/curriculo/status")
+async def curriculo_status(jobId: str, usuario: dict = Depends(get_usuario)):
+    _exigir_curriculo()
+    async with db_pool.acquire() as conn:
+        async with conn.cursor(aiomysql.DictCursor) as cur:
+            # Só o dono do job vê o status, e só de job de currículo.
+            await cur.execute(
+                "SELECT status, erro FROM jobs WHERE id=%s AND usuario_id=%s AND tipo='curriculo'",
+                (jobId, usuario["id"]),
+            )
+            job = await cur.fetchone()
+    if not job:
+        raise HTTPException(status_code=404, detail={"erro": "Job não encontrado", "codigo": "JOB_NAO_ENCONTRADO"})
+    dados = {"status": job["status"]}
+    if job["status"] == "erro":
+        dados["erro"] = (job["erro"] or "").strip() or "Não deu para montar o currículo agora."
+    return dados
+
+@app.get("/api/curriculo")
+async def curriculo_obter(usuario: dict = Depends(get_usuario)):
+    """Último currículo do aluno, ou o job em andamento. Nunca devolve o texto da conversa."""
+    _exigir_curriculo()
+    async with db_pool.acquire() as conn:
+        async with conn.cursor(aiomysql.DictCursor) as cur:
+            await cur.execute(
+                "SELECT c.resultado, c.atualizado_em, c.versao_prompt, c.job_id, j.status, j.erro "
+                "FROM curriculos c LEFT JOIN jobs j ON j.id = c.job_id WHERE c.usuario_id=%s",
+                (usuario["id"],),
+            )
+            linha = await cur.fetchone()
+    if not linha:
+        raise HTTPException(status_code=404, detail={"erro": "Currículo não encontrado", "codigo": "CURRICULO_NAO_ENCONTRADO"})
+    resultado = _json_do_banco(linha["resultado"])
+    status = linha["status"] or ("concluido" if resultado else "erro")
+    dados = {
+        "status": status,
+        "jobId": linha["job_id"],
+        "resultado": resultado if status == "concluido" else None,
+        "atualizadoEm": linha["atualizado_em"].isoformat() if linha["atualizado_em"] else None,
+        "versaoPrompt": linha["versao_prompt"],
+    }
+    if status == "erro":
+        dados["erro"] = (linha["erro"] or "").strip() or "Não deu para montar o currículo agora."
+    return dados
 
 # ── Arquivos estáticos (deve ficar após todas as rotas) ────────────────────────
 app.mount("/js",       StaticFiles(directory=os.path.join(BASE_DIR, "js")),       name="js")

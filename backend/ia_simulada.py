@@ -11,6 +11,7 @@ load_dotenv):
     IA_SIMULADA=true            liga o modo. Qualquer outro valor, ou ausente: desligado.
     IA_SIMULADA_ESPERA=min,max  segundos sorteados por tentativa do plano.
     IA_SIMULADA_ESPERA_LISTA=min,max   o mesmo, para /api/vagas.
+    IA_SIMULADA_ESPERA_CURRICULO=min,max   o mesmo, para a geração do currículo.
     IA_SIMULADA_FALHA=0.0       probabilidade de cada tentativa falhar, de 0 a 1.
                                 Com 1, toda tentativa falha e tentativas chega a 3.
     IA_SIMULADA_TIPO_FALHA=529  529 | 429 | timeout | conexao | json
@@ -38,7 +39,14 @@ ESPERA_PLANO_PADRAO = (93.6, 100.8)
 # ressalva do plano: padrão provisório, não medição de produção.
 ESPERA_LISTA_PADRAO = (18.6, 23.0)
 
+# Faixa padrão da espera do currículo. NÃO MEDIDA: o currículo nunca rodou
+# contra a API real quando isto foi escrito (04/12/2026). Usa a mesma faixa do
+# plano como chute conservador, porque a saída é menor mas o raciocínio do
+# modelo também conta. Trocar pela medição real assim que existir.
+ESPERA_CURRICULO_PADRAO = ESPERA_PLANO_PADRAO
+
 TIPOS_FALHA = ("529", "429", "timeout", "conexao", "json")
+TIPOS_CHAMADA = ("plano", "lista", "curriculo")
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(_DIR, "ia_simulada_plano.json"), encoding="utf-8") as _f:
@@ -60,11 +68,49 @@ LISTA_SIMULADA = [
 ]
 
 
+# Currículo de exemplo, marcado com [SIMULADO]. As origens citam só c0 e q4,
+# que existem em qualquer geração válida (c0 é obrigatória e q4 é
+# obrigatória no teste inicial), para que a conferência do backend não
+# descarte tudo. Um item cita c1 de propósito: se o aluno pulou c1, ele é
+# descartado, e isso exercita a conferência no teste de carga.
+CURRICULO_SIMULADO = {
+    "versaoPrompt": "curriculo-v1",
+    "curriculo": {
+        "nome": "[SIMULADO]",
+        "cidade": "[SIMULADO]",
+        "objetivo": {"texto": "[SIMULADO] Primeira oportunidade na área escolhida.", "origem": ["c0"]},
+        "experiencias": [
+            {"titulo": "[SIMULADO] Apoio nas tarefas da casa", "periodo": "Desde 2024",
+             "descricao": "[SIMULADO] Item de exemplo. Não corresponde ao que o aluno contou.",
+             "competencias": ["[SIMULADO] Organização"], "origem": ["c1"]},
+        ],
+        "habilidades": [],
+        "formacao": [
+            {"curso": "Ensino Médio", "instituicao": "[SIMULADO] Escola pública",
+             "situacao": "Cursando", "origem": ["q4"]},
+        ],
+        "cursosLivres": [],
+        "disponibilidade": None,
+    },
+    "lacunas": [
+        {"titulo": "[SIMULADO] Lacuna de exemplo 1", "porQueImporta": "[SIMULADO] Texto de teste.", "origem": ["c0"]},
+        {"titulo": "[SIMULADO] Lacuna de exemplo 2", "porQueImporta": "[SIMULADO] Texto de teste.", "origem": ["c0"]},
+    ],
+    "caminho": [
+        {"ordem": 1, "titulo": "[SIMULADO] Passo 1", "comoFazer": "[SIMULADO] Não seguir.",
+         "custo": "gratuito", "prazo": "1 mês", "origem": ["c0"]},
+        {"ordem": 2, "titulo": "[SIMULADO] Passo 2", "comoFazer": "[SIMULADO] Não seguir.",
+         "custo": "gratuito", "prazo": "2 meses", "origem": ["c0"]},
+    ],
+}
+
+
 @dataclass
 class Config:
     ativa: bool = False
     espera_plano: tuple = ESPERA_PLANO_PADRAO
     espera_lista: tuple = ESPERA_LISTA_PADRAO
+    espera_curriculo: tuple = ESPERA_CURRICULO_PADRAO
     falha: float = 0.0
     tipo_falha: str = "529"
 
@@ -105,6 +151,7 @@ def carregar_config() -> Config:
         ativa=ativa,
         espera_plano=_faixa("IA_SIMULADA_ESPERA", ESPERA_PLANO_PADRAO),
         espera_lista=_faixa("IA_SIMULADA_ESPERA_LISTA", ESPERA_LISTA_PADRAO),
+        espera_curriculo=_faixa("IA_SIMULADA_ESPERA_CURRICULO", ESPERA_CURRICULO_PADRAO),
         falha=falha,
         tipo_falha=tipo,
     )
@@ -123,6 +170,7 @@ def aviso_startup() -> str:
         "vai acontecer. Os planos gravados são uma resposta pronta marcada com [SIMULADO]. "
         f"Espera do plano {c.espera_plano[0]}-{c.espera_plano[1]} s, "
         f"espera de vagas {c.espera_lista[0]}-{c.espera_lista[1]} s, "
+        f"espera do currículo {c.espera_curriculo[0]}-{c.espera_curriculo[1]} s, "
         f"falha {c.falha:.0%} por tentativa (tipo {c.tipo_falha}). "
         "Nunca use isso em produção."
     )
@@ -144,9 +192,11 @@ class RespostaSimulada:
 
 
 async def enviar(tipo: str) -> RespostaSimulada:
-    """Simula um POST para /v1/messages. tipo: 'plano' (chamar_ia) ou 'lista' (chamar_ia_lista)."""
+    """Simula um POST para /v1/messages. tipo: 'plano', 'lista' ou 'curriculo'."""
+    if tipo not in TIPOS_CHAMADA:
+        raise ValueError(f"tipo de chamada simulada desconhecido: {tipo}")
     c = config
-    faixa = c.espera_plano if tipo == "plano" else c.espera_lista
+    faixa = {"plano": c.espera_plano, "lista": c.espera_lista, "curriculo": c.espera_curriculo}[tipo]
     duracao = random.uniform(*faixa)
     falhar = random.random() < c.falha
 
@@ -166,5 +216,5 @@ async def enviar(tipo: str) -> RespostaSimulada:
             # Sem colchetes nem chaves, para não casar com as regex que extraem JSON.
             return RespostaSimulada(200, {"content": [{"text": "SIMULADO: resposta sem JSON"}]})
 
-    conteudo = PLANO_SIMULADO if tipo == "plano" else LISTA_SIMULADA
+    conteudo = {"plano": PLANO_SIMULADO, "lista": LISTA_SIMULADA, "curriculo": CURRICULO_SIMULADO}[tipo]
     return RespostaSimulada(200, {"content": [{"text": json.dumps(conteudo, ensure_ascii=False)}]})
